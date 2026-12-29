@@ -1,0 +1,4 @@
+KOKI CHARACTER PACK v0.1
+
+Original vector concept and animated SVG prototypes.
+See docs/README.md for provenance, palette, file descriptions, and production next steps.

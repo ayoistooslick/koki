@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><style>
+@keyframes hop{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-36px) scale(.98,1.04)}55%{transform:translateY(0) scale(1.06,.94)}70%{transform:translateY(-9px) scale(1)}}
+@keyframes star{0%,100%{opacity:0;transform:scale(.4) rotate(0)}30%{opacity:1;transform:scale(1) rotate(35deg)}70%{opacity:0;transform:scale(.6) rotate(75deg)}}
+.creature{transform-origin:256px 400px;animation:hop 1.05s ease-in-out infinite}.spark{transform-origin:center;animation:star 1.4s ease-out infinite}
+</style></defs><g fill="#B8F36B"><path class="spark" d="M103 173 l8 18 19 8 -19 8 -8 19 -8 -19 -19 -8 19 -8Z"/><path class="spark" d="M397 190 l7 15 16 7 -16 7 -7 16 -7 -16 -16 -7 16 -7Z" style="animation-delay:.4s"/><path class="spark" d="M376 352 l6 13 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6Z" style="animation-delay:.8s"/></g><g class="creature"><image href="koki-master.svg" width="512" height="512"/></g></svg>

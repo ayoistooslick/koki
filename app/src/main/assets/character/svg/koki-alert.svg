@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><style>
+@keyframes alert{0%,100%{transform:translateY(0) rotate(0)}18%{transform:translateY(-24px) rotate(-5deg)}36%{transform:translateY(0) rotate(4deg)}54%{transform:translateY(-12px) rotate(-3deg)}72%{transform:translateY(0) rotate(0)}}
+@keyframes ping{0%{opacity:0;transform:scale(.5)}30%{opacity:.8}100%{opacity:0;transform:scale(1.4)}}
+.creature{transform-origin:256px 390px;animation:alert 1.15s cubic-bezier(.3,.7,.3,1) infinite}.ping{transform-origin:256px 250px;animation:ping 1.15s ease-out infinite}
+</style></defs><circle class="ping" cx="256" cy="245" r="115" fill="none" stroke="#B8F36B" stroke-width="8"/><g class="creature"><image href="koki-master.svg" width="512" height="512"/></g></svg>

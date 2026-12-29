@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><style>
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-9px) rotate(-1deg)}}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
+.creature{transform-origin:256px 270px;animation:bob 2.8s ease-in-out infinite}.eyes{transform-origin:256px 273px;animation:blink 4.6s infinite}
+</style></defs><g class="creature"><image href="koki-master.svg" width="512" height="512"/><rect class="eyes" x="180" y="234" width="153" height="79" fill="transparent"/></g></svg>

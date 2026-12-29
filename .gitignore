@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+core/*/build/
+local.properties
+*.apk
+.idea/
+.DS_Store
+extracted/

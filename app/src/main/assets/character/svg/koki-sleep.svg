@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><style>
+@keyframes snooze{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(5px) rotate(1deg)}}
+@keyframes z{0%{opacity:0;transform:translate(0,12px) scale(.7)}35%{opacity:1}100%{opacity:0;transform:translate(12px,-35px) scale(1.1)}}
+.creature{transform-origin:256px 390px;animation:snooze 3.8s ease-in-out infinite}.z{font: bold 34px sans-serif;fill:#7C9B8C;animation:z 2.5s ease-out infinite}.z2{animation-delay:.8s}.z3{animation-delay:1.6s}
+</style></defs><g class="creature"><image href="koki-master.svg" width="512" height="512"/></g><text class="z" x="375" y="160">z</text><text class="z z2" x="408" y="120">z</text><text class="z z3" x="435" y="78">z</text></svg>
