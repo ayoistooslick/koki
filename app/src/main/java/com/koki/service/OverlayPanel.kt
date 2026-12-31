@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.koki.character.KokiCharacter
+import com.koki.character.KokiAvatar
 import com.koki.character.KokiCharacterState
 import com.koki.data.local.Task
 import com.koki.ui.components.GlassIconButton
@@ -49,12 +49,14 @@ fun KokiOverlayPanel(
     onClose: () -> Unit
 ) {
     val p = Koki.palette
-    GlassPanel(
+    androidx.compose.material3.Surface(
         modifier = Modifier.width(cardWidth),
         shape = RoundedCornerShape(28.dp),
-        tint = p.accent,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
+        color = p.backgroundAlt,
+        tonalElevation = 0.dp,
+        shadowElevation = 18.dp
     ) {
+        Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             KokiMark(size = 30.dp)
             Spacer(Modifier.width(10.dp))
@@ -82,7 +84,7 @@ fun KokiOverlayPanel(
         Spacer(Modifier.height(12.dp))
         if (tasks.isEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                KokiCharacter(state = KokiCharacterState.HAPPY, size = 52.dp, intensity = 0.7f)
+                KokiAvatar(state = KokiCharacterState.HAPPY, size = 52.dp, intensity = 0.7f)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     "Nothing due. Enjoy the quiet.",
@@ -110,6 +112,7 @@ fun KokiOverlayPanel(
             onClick = { onOpen(tasks.firstOrNull()?.id) },
             modifier = Modifier.fillMaxWidth()
         )
+        }
     }
 }
 

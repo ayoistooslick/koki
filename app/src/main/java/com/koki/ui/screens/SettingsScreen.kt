@@ -84,6 +84,9 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
     val anim by vm.animIntensity.collectAsState()
     val defaultSnooze by vm.defaultSnooze.collectAsState()
     val reminderSound by vm.reminderSound.collectAsState()
+    val bellEnabled by vm.companionBellEnabled.collectAsState()
+    val bellVolume by vm.companionBellVolume.collectAsState()
+    val bellPolicy by vm.companionBellPolicy.collectAsState()
     val status by vm.permissionStatus.collectAsState()
     val running by vm.companionRunning.collectAsState()
 
@@ -175,6 +178,23 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                                     description = "Reset Koki to the default right-edge spot.",
                                     trailing = { GlassButton("Reset", vm::resetCompanionPosition) }
                                 )
+                                GlassDivider(Modifier.padding(vertical = 8.dp))
+                                SettingRow(
+                                    title = "Companion bell",
+                                    description = "Optional alert sound when a task becomes due.",
+                                    trailing = { KokiSwitch(bellEnabled, vm::setCompanionBellEnabled) }
+                                )
+                                if (bellEnabled) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("Volume", style = MaterialTheme.typography.bodySmall, color = p.inkMuted)
+                                    Slider(value = bellVolume / 100f, onValueChange = { vm.setCompanionBellVolume((it * 100).roundToInt()) })
+                                    GlassDivider(Modifier.padding(vertical = 8.dp))
+                                    SettingRow(
+                                        title = "Bell policy",
+                                        description = if (bellPolicy == "each") "Play on every due alert." else "Play once per alert episode.",
+                                        trailing = { GlassButton(if (bellPolicy == "each") "Each" else "Once", { vm.setCompanionBellPolicy(if (bellPolicy == "each") "once" else "each") }) }
+                                    )
+                                }
                             }
                         }
 

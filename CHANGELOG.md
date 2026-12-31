@@ -1,3 +1,39 @@
+# Koki 1.2.0 — Real-time 3D companion
+
+Koki 1.2.0 upgrades the companion to a real-time 3D character and stabilises the floating companion, alerting, panel, shared state and release signing.
+
+## Direct download
+
+- **APK:** `Koki-1.2.0-Android.apk` (attached to this release)
+- **Checksum:** `Koki-1.2.0-Android.apk.sha256` (verify with `sha256sum -c Koki-1.2.0-Android.apk.sha256`)
+
+## What changed
+
+### Real-time 3D character
+- Replaced the flat Canvas-only character in the app and overlay with a SceneView/Filament GLB character when 3D is available, keeping the Canvas renderer as a fallback.
+- Added a rigged original Koki model with skeletal animation and one clip per character state.
+- Shared character state between app and overlay through `KokiStateController`.
+
+### Floating companion stability
+- Compact circular 1:1 companion window with a stable touch pipeline using raw screen coordinates.
+- Drag, snap, restore and rotation handling are guarded against repeated add/remove and recreation.
+- Circular overlay and opaque premium task panel.
+
+### Alerting
+- Optional companion bell with volume control, once/every policy, DND/silent/gaming suppression and alert consolidation.
+- Shared alert state keeps the app and overlay in sync.
+
+### Signing
+- v1.1.0 used a temporary debug-type key and its private key is not recoverable.
+- v1.2.0 introduces a permanent release identity stored in GitHub secrets; future releases use it.
+- Existing users must uninstall v1.1.0 before installing v1.2.0 because the signing identity changed.
+
+## Signing and installation
+- The APK is signed with the new permanent release key.
+- Uninstall any CI-built 1.1.0 artifact first if Android reports a signature conflict.
+
+---
+
 # Koki 1.1.0 — Complete product overhaul
 
 Koki 1.1.0 is a full rebuild of the app after physical-device testing of 1.0.0 showed missing permissions, a non-working companion, unreliable task actions and an unfinished interface.

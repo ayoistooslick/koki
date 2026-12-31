@@ -31,6 +31,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.koki.character.KokiCharacter
+import com.koki.character.KokiAvatar
+import com.koki.character.KokiCharacter
 import com.koki.character.KokiCharacterState
 import com.koki.data.local.RECURRENCE_NONE
 import com.koki.data.local.SNOOZE_OPTIONS
@@ -183,7 +185,7 @@ fun EmptyState(onAdd: () -> Unit) {
     val p = Koki.palette
     GlassPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            KokiCharacter(state = KokiCharacterState.HAPPY, size = 132.dp)
+            KokiAvatar(state = KokiCharacterState.HAPPY, size = 132.dp)
             Spacer(Modifier.height(6.dp))
             Text("Nothing on your plate", style = MaterialTheme.typography.titleLarge, color = p.ink)
             Spacer(Modifier.height(6.dp))

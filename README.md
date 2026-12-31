@@ -18,7 +18,7 @@ sha256sum -c Koki-1.1.0-Android.apk.sha256
 
 Requirements: Android 8.0 (API 26) or newer. Built for Android 15 (API 35).
 
-> Signing note: this APK is built as a release variant but signed with a debug signing key because no private release keystore is available (the release workflow generates a temporary debug keystore when no release secrets exist). It installs as a normal app, but it is not Play Store-ready, and an APK built by the workflow later with a different temporary key will need the previous copy uninstalled first. Add repository secrets `KOKI_KEYSTORE_BASE64`, `KOKI_KEYSTORE_PASSWORD`, `KOKI_KEY_ALIAS` and `KOKI_KEY_PASSWORD` to sign with your own keystore.
+> Signing note: v1.1.0 was signed with a temporary debug-type key (CN=Android Debug) and its private key is not recoverable. v1.2.0 introduces a permanent release key stored in GitHub repository secrets (`KOKI_KEYSTORE_BASE64`, `KOKI_KEYSTORE_PASSWORD`, `KOKI_KEY_ALIAS`, `KOKI_KEY_PASSWORD`). Installing v1.2.0 over v1.1.0 will fail with a signature mismatch: uninstall v1.1.0 first. Keep the keystore and passwords backed up securely; losing them prevents updates under the same identity.
 
 ## Features
 

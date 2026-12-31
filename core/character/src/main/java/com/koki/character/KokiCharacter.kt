@@ -64,8 +64,10 @@ fun KokiCharacter(
             KokiCharacterState.IDLE -> 0f
             KokiCharacterState.CURIOUS -> -2f
             KokiCharacterState.HAPPY -> -7f
+            KokiCharacterState.COMPLETED -> -12f
             KokiCharacterState.ALERT -> -9f
             KokiCharacterState.URGENT -> -11f
+            KokiCharacterState.ANGRY -> -4f
             KokiCharacterState.SLEEP -> 5f
             KokiCharacterState.SAD -> 6f
             KokiCharacterState.THINKING -> -2f
@@ -77,6 +79,7 @@ fun KokiCharacter(
         when (s) {
             KokiCharacterState.CURIOUS -> -8f
             KokiCharacterState.THINKING -> 6f
+            KokiCharacterState.ANGRY -> 10f
             KokiCharacterState.SAD -> -5f
             KokiCharacterState.SLEEP -> 9f
             KokiCharacterState.DRAGGING -> 4f
@@ -87,7 +90,9 @@ fun KokiCharacter(
         when (s) {
             KokiCharacterState.DRAGGING -> 1.06f
             KokiCharacterState.HAPPY -> 1.03f
+            KokiCharacterState.COMPLETED -> 1.04f
             KokiCharacterState.URGENT -> 0.98f
+            KokiCharacterState.ANGRY -> 0.95f
             KokiCharacterState.SLEEP -> 1.03f
             else -> 1f
         }
@@ -97,8 +102,10 @@ fun KokiCharacter(
             KokiCharacterState.DRAGGING -> 0.94f
             KokiCharacterState.HAPPY -> 1.04f
             KokiCharacterState.URGENT -> 1.03f
+            KokiCharacterState.ANGRY -> 1.06f
             KokiCharacterState.SLEEP -> 0.97f
             KokiCharacterState.SAD -> 0.97f
+            KokiCharacterState.COMPLETED -> 1.06f
             else -> 1f
         }
     }
@@ -108,15 +115,19 @@ fun KokiCharacter(
             KokiCharacterState.GREETING -> 1f
             KokiCharacterState.ALERT, KokiCharacterState.URGENT -> 0.5f
             KokiCharacterState.SAD -> -0.3f
+            KokiCharacterState.ANGRY -> 0.4f
             KokiCharacterState.DRAGGING -> 0.8f
+            KokiCharacterState.COMPLETED -> 1f
             else -> 0f
         }
     }
     val mouthCurve by transition.animateFloat(transitionSpec = { pose }, label = "mouth") { s ->
         when (s) {
             KokiCharacterState.HAPPY -> 1f
+            KokiCharacterState.COMPLETED -> 1.1f
             KokiCharacterState.ALERT -> 0.7f
             KokiCharacterState.URGENT -> 1f
+            KokiCharacterState.ANGRY -> -0.9f
             KokiCharacterState.SAD -> -0.7f
             KokiCharacterState.THINKING -> 0.1f
             KokiCharacterState.CURIOUS -> 0.4f
@@ -128,7 +139,9 @@ fun KokiCharacter(
         when (s) {
             KokiCharacterState.HAPPY -> 1.05f
             KokiCharacterState.URGENT -> 1.12f
+            KokiCharacterState.ANGRY -> 0.85f
             KokiCharacterState.ALERT -> 1.1f
+            KokiCharacterState.COMPLETED -> 1.08f
             KokiCharacterState.CURIOUS -> 1.06f
             KokiCharacterState.SLEEP -> 0.1f
             else -> 1f
@@ -137,13 +150,14 @@ fun KokiCharacter(
     val brow by transition.animateFloat(transitionSpec = { pose }, label = "brow") { s ->
         when (s) {
             KokiCharacterState.ALERT, KokiCharacterState.URGENT -> 1f
+            KokiCharacterState.ANGRY -> -1.2f
             KokiCharacterState.SAD -> -0.8f
             KokiCharacterState.CURIOUS, KokiCharacterState.THINKING -> 0.5f
             else -> 0f
         }
     }
     val happyEyes by transition.animateFloat(transitionSpec = { pose }, label = "happyEyes") { s ->
-        if (s == KokiCharacterState.HAPPY || s == KokiCharacterState.GREETING || s == KokiCharacterState.SLEEP) 1f else 0f
+        if (s == KokiCharacterState.HAPPY || s == KokiCharacterState.GREETING || s == KokiCharacterState.COMPLETED || s == KokiCharacterState.SLEEP) 1f else 0f
     }
     val lookX by transition.animateFloat(transitionSpec = { pose }, label = "lookX") { s ->
         when (s) {
@@ -220,6 +234,7 @@ fun KokiCharacter(
         val shake = when (state) {
             KokiCharacterState.ALERT -> sin(time * 6f) * 1.4f
             KokiCharacterState.URGENT -> sin(time * 8f) * 2.2f
+            KokiCharacterState.ANGRY -> sin(time * 9f) * 1.6f
             else -> 0f
         } * motion
 
@@ -271,13 +286,14 @@ fun KokiCharacter(
         when (state) {
             KokiCharacterState.ALERT -> drawAlertRings(cx, cy, u, phase, motion, urgent = false)
             KokiCharacterState.URGENT -> drawAlertRings(cx, cy, u, phase, motion, urgent = true)
+            KokiCharacterState.ANGRY -> drawAlertRings(cx, cy, u, phase, motion, urgent = true)
             KokiCharacterState.SLEEP -> drawSleepZs(cx, cy, u, phase, motion)
             KokiCharacterState.THINKING -> drawThoughtDots(cx, cy, u, phase, motion)
-            KokiCharacterState.HAPPY, KokiCharacterState.GREETING -> drawSparkles(cx, cy, u, phase, motion)
+            KokiCharacterState.HAPPY, KokiCharacterState.GREETING, KokiCharacterState.COMPLETED -> drawSparkles(cx, cy, u, phase, motion)
             else -> Unit
         }
-        if (state == KokiCharacterState.ALERT || state == KokiCharacterState.URGENT) {
-            drawExclamation(cx + 23f * u, cy - 35f * u, u, urgent = state == KokiCharacterState.URGENT, phase = phase, motion = motion)
+        if (state == KokiCharacterState.ALERT || state == KokiCharacterState.URGENT || state == KokiCharacterState.ANGRY) {
+            drawExclamation(cx + 23f * u, cy - 35f * u, u, urgent = state == KokiCharacterState.URGENT || state == KokiCharacterState.ANGRY, phase = phase, motion = motion)
         }
         if (state == KokiCharacterState.DRAGGING) {
             drawSweatDrop(cx - 21f * u, cy - 22f * u, u, phase, motion)

@@ -29,6 +29,9 @@ object PrefKeys {
     val HAPTIC = booleanPreferencesKey("haptic")
     val DEFAULT_SNOOZE = intPreferencesKey("default_snooze")
     val REMINDER_SOUND = booleanPreferencesKey("reminder_sound")
+    val COMPANION_BELL_ENABLED = booleanPreferencesKey("companion_bell_enabled")
+    val COMPANION_BELL_VOLUME = intPreferencesKey("companion_bell_volume")
+    val COMPANION_BELL_POLICY = stringPreferencesKey("companion_bell_policy")
     val COMPANION_EDGE = stringPreferencesKey("companion_edge")
     val COMPANION_Y = floatPreferencesKey("companion_y")
 }
@@ -45,6 +48,9 @@ data class SettingsSnapshot(
     val haptic: Boolean = true,
     val defaultSnooze: Int = 10,
     val reminderSound: Boolean = true,
+    val companionBellEnabled: Boolean = true,
+    val companionBellVolume: Int = 70,
+    val companionBellPolicy: String = "once",
     val companionEdge: String = "right",
     val companionY: Float = 0.42f
 )
@@ -66,6 +72,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
     val haptic: Flow<Boolean> = ds.data.map { it[PrefKeys.HAPTIC] ?: true }
     val defaultSnooze: Flow<Int> = ds.data.map { it[PrefKeys.DEFAULT_SNOOZE] ?: 10 }
     val reminderSound: Flow<Boolean> = ds.data.map { it[PrefKeys.REMINDER_SOUND] ?: true }
+    val companionBellEnabled: Flow<Boolean> = ds.data.map { it[PrefKeys.COMPANION_BELL_ENABLED] ?: true }
+    val companionBellVolume: Flow<Int> = ds.data.map { it[PrefKeys.COMPANION_BELL_VOLUME] ?: 70 }
+    val companionBellPolicy: Flow<String> = ds.data.map { it[PrefKeys.COMPANION_BELL_POLICY] ?: "once" }
     val companionEdge: Flow<String> = ds.data.map { it[PrefKeys.COMPANION_EDGE] ?: "right" }
     val companionY: Flow<Float> = ds.data.map { it[PrefKeys.COMPANION_Y] ?: 0.42f }
 
@@ -83,6 +92,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             haptic = p.bool(PrefKeys.HAPTIC, true),
             defaultSnooze = p[PrefKeys.DEFAULT_SNOOZE] ?: 10,
             reminderSound = p.bool(PrefKeys.REMINDER_SOUND, true),
+            companionBellEnabled = p.bool(PrefKeys.COMPANION_BELL_ENABLED, true),
+            companionBellVolume = p[PrefKeys.COMPANION_BELL_VOLUME] ?: 70,
+            companionBellPolicy = p[PrefKeys.COMPANION_BELL_POLICY] ?: "once",
             companionEdge = p[PrefKeys.COMPANION_EDGE] ?: "right",
             companionY = p[PrefKeys.COMPANION_Y] ?: 0.42f
         )
@@ -99,6 +111,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
     suspend fun setHaptic(value: Boolean) = ds.edit { it[PrefKeys.HAPTIC] = value }
     suspend fun setDefaultSnooze(minutes: Int) = ds.edit { it[PrefKeys.DEFAULT_SNOOZE] = minutes.coerceIn(1, 24 * 60) }
     suspend fun setReminderSound(value: Boolean) = ds.edit { it[PrefKeys.REMINDER_SOUND] = value }
+    suspend fun setCompanionBellEnabled(value: Boolean) = ds.edit { it[PrefKeys.COMPANION_BELL_ENABLED] = value }
+    suspend fun setCompanionBellVolume(value: Int) = ds.edit { it[PrefKeys.COMPANION_BELL_VOLUME] = value.coerceIn(0, 100) }
+    suspend fun setCompanionBellPolicy(value: String) = ds.edit { it[PrefKeys.COMPANION_BELL_POLICY] = if (value == "each") "each" else "once" }
     suspend fun setCompanionPosition(edge: String, yFraction: Float) = ds.edit {
         it[PrefKeys.COMPANION_EDGE] = if (edge == "left") "left" else "right"
         it[PrefKeys.COMPANION_Y] = yFraction.coerceIn(0f, 1f)

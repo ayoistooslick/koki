@@ -10,23 +10,22 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ServiceCompat
@@ -39,8 +38,9 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.koki.MainActivity
-import com.koki.character.KokiCharacter
+import com.koki.character.KokiAvatar
 import com.koki.character.KokiCharacterState
+import com.koki.character.KokiStateController
 import com.koki.data.local.Task
 import com.koki.data.prefs.SettingsRepository
 import com.koki.data.repository.TaskRepository
@@ -62,15 +62,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
-/**
- * Floating companion overlay. Uses real WindowManager windows (character and
- * optional panel) with TYPE_APPLICATION_OVERLAY. The service runs as a
- * low-importance foreground service while the companion is on screen, posts a
- * Hide action notification, and stops itself as soon as it is hidden, when
- * gaming mode turns on or when overlay access is revoked.
- */
 @AndroidEntryPoint
 class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
@@ -81,6 +75,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
     @Inject lateinit var controller: CompanionController
     @Inject lateinit var scheduler: ReminderScheduler
     @Inject lateinit var notifications: NotificationHelper
+    @Inject lateinit var stateController: KokiStateController
 
     private lateinit var windowManager: WindowManager
     private val lifecycleRegistry = LifecycleRegistry(this)
@@ -92,9 +87,11 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
 
     private var charView: ComposeView? = null
     private var charParams: WindowManager.LayoutParams? = null
+    private var charAttached = false
+
     private var panelView: ComposeView? = null
     private var panelParams: WindowManager.LayoutParams? = null
-    private var charAttached = false
+    private var panelAttached = false
 
     private var charState by mutableStateOf(KokiCharacterState.IDLE)
     private var intensity by mutableStateOf(1f)
@@ -103,14 +100,18 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
     private var overlayVisible by mutableStateOf(true)
 
     private var alertJob: Job? = null
+    private var snapJob: Job? = null
     private var dragging = false
     private var edge = "right"
     private var yFraction = 0.42f
 
+    private val bell = CompanionBell(this)
+
     private val density: Float get() = resources.displayMetrics.density
     private fun dp(value: Int): Int = (value * density).roundToInt()
-    private val charWidthPx: Int get() = dp(96)
-    private val charHeightPx: Int get() = dp(116)
+    private val charSizePx: Int get() = dp(88)
+    private val charWidthPx: Int get() = charSizePx
+    private val charHeightPx: Int get() = charSizePx
 
     override fun onCreate() {
         super.onCreate()
@@ -173,20 +174,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
     private fun createCharacterWindow() {
         val view = ComposeView(this)
         setupOwners(view)
-        view.setContent {
-            KokiTheme {
-                if (overlayVisible) {
-                    Box(
-                        modifier = Modifier
-                            .size(96.dp, 116.dp)
-                            .pointerInput(Unit) { detectCharacterGestures() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        KokiCharacter(state = charState, size = 92.dp, intensity = intensity)
-                    }
-                }
-            }
-        }
+        charView = view
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -198,8 +186,41 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             x = 0
             y = dp(160)
         }
-        charView = view
         charParams = params
+
+        // Replace content with the real circular character bubble.
+        view.setContent {
+            KokiTheme {
+                if (overlayVisible) {
+                    Box(
+                        modifier = Modifier
+                            .size(88.dp)
+                            .shadow(14.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        androidx.compose.ui.graphics.Color(0xCCFFFFFF),
+                                        androidx.compose.ui.graphics.Color(0x66FFFFFF)
+                                    )
+                                )
+                            )
+                            .border(1.dp, androidx.compose.ui.graphics.Color(0x66FFFFFF), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        KokiAvatar(state = charState, size = 80.dp, intensity = intensity)
+                    }
+                }
+            }
+        }
+
+        // Touch handling on the stable attached view. Use raw screen coordinates so
+        // moving the window never breaks the gesture.
+        view.setOnTouchListener { _, event ->
+            handleCharacterTouch(event)
+            true
+        }
+
         try {
             windowManager.addView(view, params)
             charAttached = true
@@ -211,35 +232,64 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         positionCharacter()
     }
 
-    private suspend fun PointerInputScope.detectCharacterGestures() {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            var moved = false
-            var total = 0f
-            val slop = viewConfiguration.touchSlop
-            drag(down.id) { change ->
-                val delta = change.positionChange()
-                total += kotlin.math.hypot(delta.x.toDouble(), delta.y.toDouble()).toFloat()
-                if (!moved && total > slop) {
+    private fun handleCharacterTouch(event: MotionEvent): Boolean {
+        val params = charParams ?: return true
+        val bounds = screenBounds()
+        val minY = dp(24)
+        val maxY = (bounds.height() - charHeightPx - dp(72)).coerceAtLeast(minY)
+        val maxX = (bounds.width() - charWidthPx).coerceAtLeast(0)
+        val slop = viewConfigurationTouchSlop()
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                snapJob?.cancel()
+                dragging = false
+                // store start
+                downX = event.rawX
+                downY = event.rawY
+                startX = params.x
+                startY = params.y
+                moved = false
+                alertJob?.cancel()
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.rawX - downX
+                val dy = event.rawY - downY
+                if (!moved && hypot(dx.toDouble(), dy.toDouble()) > slop) {
                     moved = true
                     dragging = true
                     showPanel(false)
-                    alertJob?.cancel()
                     charState = KokiCharacterState.DRAGGING
+                    stateController.setTransient(KokiCharacterState.DRAGGING)
                 }
                 if (moved) {
-                    change.consume()
-                    moveCharacterBy(delta.x, delta.y)
+                    params.x = (startX + dx).roundToInt().coerceIn(0, maxX)
+                    params.y = (startY + dy).roundToInt().coerceIn(minY, maxY)
+                    updateCharLayout()
+                    repositionPanel()
                 }
             }
-            if (moved) {
-                dragging = false
-                snapCharacterToEdge()
-            } else {
-                onCharacterTap()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (moved) {
+                    dragging = false
+                    snapCharacterToEdge()
+                } else {
+                    onCharacterTap()
+                }
+                moved = false
             }
         }
+        return true
     }
+
+    private var downX = 0f
+    private var downY = 0f
+    private var startX = 0
+    private var startY = 0
+    private var moved = false
+
+    private fun viewConfigurationTouchSlop(): Float =
+        android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat()
 
     private fun onCharacterTap() {
         if (!PermissionChecker.overlayGranted(this)) {
@@ -247,22 +297,12 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             return
         }
         alertJob?.cancel()
-        if (charState == KokiCharacterState.ALERT || charState == KokiCharacterState.URGENT) {
+        if (charState == KokiCharacterState.ALERT || charState == KokiCharacterState.URGENT || charState == KokiCharacterState.ANGRY) {
             charState = KokiCharacterState.CURIOUS
+            stateController.setTransient(KokiCharacterState.CURIOUS)
+            scope.launch { delay(900); stateController.clearTransient() }
         }
         showPanel(!panelOpen)
-    }
-
-    private fun moveCharacterBy(dx: Float, dy: Float) {
-        val params = charParams ?: return
-        val bounds = screenBounds()
-        val minY = dp(24)
-        val maxY = (bounds.height() - charHeightPx - dp(72)).coerceAtLeast(minY)
-        val maxX = (bounds.width() - charWidthPx).coerceAtLeast(0)
-        params.x = (params.x + dx).roundToInt().coerceIn(0, maxX)
-        params.y = (params.y + dy).roundToInt().coerceIn(minY, maxY)
-        updateCharLayout()
-        repositionPanel()
     }
 
     private fun updateCharLayout() {
@@ -291,18 +331,21 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         yFraction = ((targetY - minY).toFloat() / span).coerceIn(0f, 1f)
         val view = charView
         val startX = params.x
-        scope.launch {
-            animate(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
-            ) { value, _ ->
-                params.x = (startX + (targetX - startX) * value).roundToInt()
+        snapJob?.cancel()
+        snapJob = scope.launch {
+            val steps = 12
+            for (i in 1..steps) {
+                delay(16)
+                val v = i.toFloat() / steps
+                params.x = (startX + (targetX - startX) * v).roundToInt()
                 if (charView === view) updateCharLayout()
             }
+            params.x = targetX
+            if (charView === view) updateCharLayout()
         }
         scope.launch { settings.setCompanionPosition(edge, yFraction) }
         charState = if (alertJob?.isActive == true) charState else KokiCharacterState.IDLE
+        stateController.clearTransient()
         repositionPanel()
     }
 
@@ -319,9 +362,6 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
 
     private fun createPanelWindow() {
         if (panelView != null) return
-        val bounds = screenBounds()
-        val widthPx = minOf(dp(304), (bounds.width() - dp(112)).coerceAtLeast(dp(220)))
-        val cardWidthDp = (widthPx / density).dp
         val view = ComposeView(this)
         setupOwners(view)
         view.setContent {
@@ -330,7 +370,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                     KokiOverlayPanel(
                         tasks = activeTasks,
                         now = System.currentTimeMillis(),
-                        cardWidth = cardWidthDp,
+                        cardWidth = 300.dp,
                         onDone = { task -> scope.launch { coordinator.complete(task.id) } },
                         onSnooze = { task -> scope.launch { coordinator.snooze(task.id, task.snoozeMinutes) } },
                         onOpen = { taskId -> openApp(taskId) },
@@ -358,7 +398,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         if (!panelOpen || !overlayVisible) return
         val bounds = screenBounds()
         val char = charParams ?: return
-        val widthPx = if (view.width > 0) view.width else minOf(dp(304), (bounds.width() - dp(112)).coerceAtLeast(dp(220)))
+        val widthPx = if (view.width > 0) view.width else dp(300)
         val gap = dp(6)
         val x = if (edge == "left") char.x + charWidthPx + gap else char.x - widthPx - gap
         params.x = x.coerceIn(dp(8), (bounds.width() - widthPx - dp(8)).coerceAtLeast(dp(8)))
@@ -378,26 +418,26 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             val view = panelView ?: return
             val params = panelParams ?: return
             repositionPanel()
-            try {
-                windowManager.addView(view, params)
-                scope.launch {
-                    delay(60)
-                    repositionPanel()
+            if (!panelAttached) {
+                try {
+                    windowManager.addView(view, params)
+                    panelAttached = true
+                } catch (_: Exception) {
+                    panelOpen = false
+                    return
                 }
-            } catch (_: Exception) {
-                panelOpen = false
-                panelView = null
-                panelParams = null
+            }
+            scope.launch {
+                delay(60)
+                repositionPanel()
             }
         } else {
-            panelView?.let {
-                try {
-                    windowManager.removeView(it)
-                } catch (_: Exception) {
+            if (panelAttached) {
+                panelView?.let {
+                    try { windowManager.removeView(it) } catch (_: Exception) {}
                 }
+                panelAttached = false
             }
-            panelView = null
-            panelParams = null
         }
     }
 
@@ -406,15 +446,11 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             if (taskId != null) putExtra(MainActivity.EXTRA_TASK_ID, taskId)
         }
-        try {
-            startActivity(intent)
-        } catch (_: Exception) {
-        }
+        try { startActivity(intent) } catch (_: Exception) {}
         showPanel(false)
     }
 
     private fun observe() {
-        // Initial settings
         scope.launch {
             val snap = settings.snapshot()
             edge = snap.companionEdge
@@ -430,25 +466,17 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             kotlinx.coroutines.flow.combine(settings.companionEdge, settings.companionY) { e, y -> e to y }
                 .distinctUntilChanged()
                 .collect { (e, y) ->
-                    // Only react to external position changes (for example Reset).
-                    // Our own snap save writes the same values and must not cut
-                    // the snap animation short.
                     if (!dragging && (e != edge || y != yFraction)) {
                         edge = e
                         yFraction = y
                         positionCharacter()
-                        if (panelOpen) {
-                            showPanel(false)
-                            showPanel(true)
-                        }
+                        if (panelOpen) { showPanel(false); showPanel(true) }
                     }
                 }
         }
 
         scope.launch {
-            repo.observeActive().collect { list ->
-                activeTasks = list
-            }
+            repo.observeActive().collect { list -> activeTasks = list }
         }
 
         scope.launch {
@@ -457,42 +485,61 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                     is CompanionEvent.Due -> {
                         if (!overlayVisible) return@collect
                         alertJob?.cancel()
-                        charState = if (event.urgent) KokiCharacterState.URGENT else KokiCharacterState.ALERT
+                        val urgent = event.urgent
+                        charState = if (urgent) KokiCharacterState.URGENT else KokiCharacterState.ALERT
+                        stateController.raiseAlert(urgent)
+                        // bell
+                        scope.launch {
+                            delay(250) // consolidate window
+                        }
+                        val snap = settings.snapshot()
+                        val mode = if (snap.companionBellPolicy == "each") BellPolicy.Mode.EACH else BellPolicy.Mode.ONCE
+                        val decision = BellPolicy.shouldPlay(
+                            enabled = snap.companionBellEnabled,
+                            gaming = snap.gamingMode || GameState.gameForeground,
+                            dndActive = isDndActive(),
+                            ringerNormal = isRingerNormal(),
+                            volumePercent = snap.companionBellVolume,
+                            mode = mode,
+                            lastPlayedAt = lastBellAt,
+                            now = System.currentTimeMillis(),
+                            slot = 0
+                        )
+                        if (decision.play) {
+                            bell.play(snap.companionBellVolume)
+                            lastBellAt = System.currentTimeMillis()
+                        }
                         alertJob = scope.launch {
-                            delay(if (event.urgent) 12_000 else 8_000)
-                            if (charState == KokiCharacterState.ALERT || charState == KokiCharacterState.URGENT) {
+                            delay(if (urgent) 12_000 else 8_000)
+                            if (charState == KokiCharacterState.ALERT || charState == KokiCharacterState.URGENT || charState == KokiCharacterState.ANGRY) {
                                 charState = KokiCharacterState.IDLE
+                                stateController.clearAlert()
                             }
                         }
                     }
                     is CompanionEvent.Cleared -> {
                         alertJob?.cancel()
-                        if (charState == KokiCharacterState.ALERT || charState == KokiCharacterState.URGENT) {
+                        if (charState == KokiCharacterState.ALERT || charState == KokiCharacterState.URGENT || charState == KokiCharacterState.ANGRY) {
                             charState = KokiCharacterState.IDLE
+                            stateController.clearAlert()
                         }
+                        bell.cancel()
                     }
                 }
             }
         }
 
-        // Optional, transparent game watch: only runs while the overlay is active.
         scope.launch {
             settings.autoGameDetect.collectLatest { auto ->
-                if (!auto) {
-                    updateGameForeground(false)
-                    return@collectLatest
-                }
+                if (!auto) { updateGameForeground(false); return@collectLatest }
                 while (isActive) {
-                    val inGame = withContext(Dispatchers.IO) {
-                        GameDetector.isGameInForeground(applicationContext)
-                    }
+                    val inGame = withContext(Dispatchers.IO) { GameDetector.isGameInForeground(applicationContext) }
                     updateGameForeground(inGame)
                     delay(12_000)
                 }
             }
         }
 
-        // If overlay permission is revoked while running, remove windows and stop.
         scope.launch {
             while (isActive && PermissionChecker.overlayGranted(this@FloatingCompanionService)) {
                 delay(1_500)
@@ -503,13 +550,23 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         }
     }
 
+    private fun isDndActive(): Boolean {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val f = nm.currentInterruptionFilter
+        return f != android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+    }
+
+    private fun isRingerNormal(): Boolean =
+        (getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL
+
+    private var lastBellAt: Long = 0L
+
     private fun updateGameForeground(inGame: Boolean) {
         if (GameState.gameForeground == inGame && overlayVisible == !inGame) return
         GameState.gameForeground = inGame
         applyOverlayVisibility(!inGame)
-        scope.launch(Dispatchers.IO) {
-            runCatching { scheduler.rescheduleAll() }
-        }
+        scope.launch(Dispatchers.IO) { runCatching { scheduler.rescheduleAll() } }
+        if (inGame) bell.cancel()
     }
 
     private fun applyOverlayVisibility(visible: Boolean) {
@@ -520,20 +577,18 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         if (!visible) {
             showPanel(false)
             if (charAttached) {
-                try {
-                    windowManager.removeView(view)
-                } catch (_: Exception) {
-                }
+                try { windowManager.removeView(view) } catch (_: Exception) {}
                 charAttached = false
             }
             charState = KokiCharacterState.IDLE
+            stateController.clearAlert()
+            bell.cancel()
         } else {
             if (!charAttached) {
                 try {
                     windowManager.addView(view, params)
                     charAttached = true
-                } catch (_: Exception) {
-                }
+                } catch (_: Exception) {}
             }
             positionCharacter()
         }
@@ -543,7 +598,6 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         super.onConfigurationChanged(newConfig)
         val wasOpen = panelOpen
         if (wasOpen) showPanel(false)
-        // The character window is wrap-content; snap it to the new display size.
         scope.launch {
             delay(80)
             positionCharacter()
@@ -553,33 +607,26 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
 
     override fun onDestroy() {
         alertJob?.cancel()
+        snapJob?.cancel()
         scope.cancel()
         showPanel(false)
         charView?.let {
-            try {
-                if (charAttached) windowManager.removeView(it)
-            } catch (_: Exception) {
-            }
+            try { if (charAttached) windowManager.removeView(it) } catch (_: Exception) {}
         }
         charAttached = false
         charView = null
         charParams = null
         val wasInGame = GameState.gameForeground
+        if (wasInGame) GameState.gameForeground = false
         if (wasInGame) {
-            GameState.gameForeground = false
-        }
-        if (wasInGame) {
-            // Restore normal reminder plans after leaving game detection.
             CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                 runCatching { scheduler.rescheduleAll() }
             }
         }
+        bell.release()
         controller.markRunning(false)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-        try {
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        } catch (_: Exception) {
-        }
+        try { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
         super.onDestroy()
     }
 

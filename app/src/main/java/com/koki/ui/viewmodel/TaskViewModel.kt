@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.koki.data.local.RECURRENCE_NONE
 import com.koki.data.local.Task
+import com.koki.character.KokiCharacterState
+import com.koki.character.KokiStateController
 import com.koki.data.prefs.SettingsRepository
 import com.koki.data.repository.TaskRepository
 import com.koki.domain.TaskActionCoordinator
@@ -24,8 +26,11 @@ class TaskViewModel @Inject constructor(
     private val coordinator: TaskActionCoordinator,
     private val settings: SettingsRepository,
     private val permissions: PermissionRepository,
-    private val companion: CompanionController
+    private val companion: CompanionController,
+    private val character: KokiStateController
 ) : ViewModel() {
+
+    val characterState = character.state
 
     val tasks = repo.observeActive().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val history = repo.observeHistory().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -84,4 +89,6 @@ class TaskViewModel @Inject constructor(
     fun notify(message: String) {
         _messages.tryEmit(message)
     }
+
+    fun setCharacterBase(state: KokiCharacterState) = character.setBase(state)
 }

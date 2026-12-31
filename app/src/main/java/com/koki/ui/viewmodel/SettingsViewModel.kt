@@ -35,6 +35,9 @@ class SettingsViewModel @Inject constructor(
     val animIntensity = settings.animationIntensity.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 100)
     val defaultSnooze = settings.defaultSnooze.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 10)
     val reminderSound = settings.reminderSound.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val companionBellEnabled = settings.companionBellEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val companionBellVolume = settings.companionBellVolume.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 70)
+    val companionBellPolicy = settings.companionBellPolicy.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "once")
     val permissionStatus = permissions.status
     val companionRunning = companion.running
 
@@ -83,6 +86,9 @@ class SettingsViewModel @Inject constructor(
     fun setDefaultSnooze(minutes: Int) = viewModelScope.launch { settings.setDefaultSnooze(minutes) }
 
     fun setReminderSound(value: Boolean) = viewModelScope.launch { settings.setReminderSound(value) }
+    fun setCompanionBellEnabled(value: Boolean) = viewModelScope.launch { settings.setCompanionBellEnabled(value) }
+    fun setCompanionBellVolume(value: Int) = viewModelScope.launch { settings.setCompanionBellVolume(value) }
+    fun setCompanionBellPolicy(value: String) = viewModelScope.launch { settings.setCompanionBellPolicy(value) }
 
     fun resetCompanionPosition() = viewModelScope.launch {
         settings.resetCompanionPosition()

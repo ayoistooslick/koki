@@ -67,6 +67,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import com.koki.character.KokiCharacter
+import com.koki.character.KokiAvatar
+import com.koki.character.KokiCharacter
 import com.koki.character.KokiCharacterState
 import com.koki.data.local.Task
 import com.koki.ui.components.GlassIconButton
@@ -132,6 +134,8 @@ fun HomeScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
         nextTask != null && nextTask.dueAt - now < 24 * 60 * 60 * 1000L -> KokiCharacterState.CURIOUS
         else -> KokiCharacterState.IDLE
     }
+    LaunchedEffect(heroState) { vm.setCharacterBase(heroState) }
+    val sharedHeroState by vm.characterState.collectAsState()
     val kokiLines = listOf(
         "Koki is keeping an eye on your day.",
         "One thing at a time. You have got this.",
@@ -180,7 +184,7 @@ fun HomeScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
                         item(key = "hero") {
                             HeroPanel(
                                 nextTask = nextTask,
-                                heroState = heroState,
+                                heroState = sharedHeroState,
                                 intensity = intensity / 100f,
                                 now = now,
                                 onAdd = { nav.navigate("editor") },
@@ -403,7 +407,7 @@ private fun HeroPanel(
         contentPadding = PaddingValues(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            KokiCharacter(state = heroState, size = 112.dp, intensity = intensity, onTap = onKokiTap)
+            KokiAvatar(state = heroState, size = 112.dp, intensity = intensity, onTap = onKokiTap)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 KokiSectionLabel(if (nextTask == null) "All clear" else "Next up")

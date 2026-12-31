@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.koki.character.KokiCharacter
+import com.koki.character.KokiAvatar
+import com.koki.character.KokiCharacter
 import com.koki.character.KokiCharacterState
 import com.koki.data.local.STATUS_COMPLETED
 import com.koki.data.local.Task
@@ -97,7 +99,7 @@ fun HistoryScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
                                     Modifier.fillMaxWidth(),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    KokiCharacter(state = KokiCharacterState.IDLE, size = 108.dp)
+                                    KokiAvatar(state = KokiCharacterState.IDLE, size = 108.dp)
                                     Spacer(Modifier.height(6.dp))
                                     Text("No history yet", style = MaterialTheme.typography.titleLarge, color = p.ink)
                                     Spacer(Modifier.height(4.dp))

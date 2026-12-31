@@ -65,6 +65,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.koki.character.KokiCharacter
+import com.koki.character.KokiAvatar
+import com.koki.character.KokiCharacter
 import com.koki.character.KokiCharacterState
 import com.koki.ui.components.GlassButton
 import com.koki.ui.components.GlassPanel
@@ -216,7 +218,7 @@ private fun PageHeader(
                     .border(1.dp, p.glassBorderTop.copy(alpha = 0.5f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                KokiCharacter(state = character, size = 156.dp)
+                KokiAvatar(state = character, size = 156.dp)
             }
         } else if (icon != null) {
             Box(
