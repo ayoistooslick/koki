@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android platform and build tools
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare optional release signing key
+        env:
+          KOKI_KEYSTORE_BASE64: ${{ secrets.KOKI_KEYSTORE_BASE64 }}
+          KOKI_KEYSTORE_PASSWORD: ${{ secrets.KOKI_KEYSTORE_PASSWORD }}
+          KOKI_KEY_ALIAS: ${{ secrets.KOKI_KEY_ALIAS }}
+          KOKI_KEY_PASSWORD: ${{ secrets.KOKI_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KOKI_KEYSTORE_BASE64" ]; then
+            echo "$KOKI_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/koki-release.keystore"
+            echo "KOKI_KEYSTORE_FILE=$RUNNER_TEMP/koki-release.keystore" >> "$GITHUB_ENV"
+            echo "Release signing key loaded from repository secrets."
+          else
+            echo "No release keystore secret is configured. The APK uses the standard debug signing key."
+          fi
+
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build release APK and instrumentation test APK
+        run: ./gradlew :app:assembleRelease :app:assembleDebugAndroidTest --no-daemon
+
+      - name: Verify APK and generate checksum
+        id: package
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          OUT="Koki-${VERSION}-Android.apk"
+          cp "$APK" "$OUT"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/apksigner" verify --verbose "$OUT"
+          "$BT/aapt" dump badging "$OUT" | grep -E "^package:|^sdkVersion|^targetSdkVersion|^application-label:"
+          sha256sum "$OUT" > "${OUT}.sha256"
+          echo "APK: $OUT"
+          cat "${OUT}.sha256"
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Koki ${{ github.ref_name }}"
+          body_path: CHANGELOG.md
+          files: |
+            Koki-*-Android.apk
+            Koki-*-Android.apk.sha256
+          fail_on_unmatched_files: true
+          make_latest: true
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: koki-release-${{ steps.package.outputs.version }}
+          path: |
+            Koki-*-Android.apk
+            Koki-*-Android.apk.sha256

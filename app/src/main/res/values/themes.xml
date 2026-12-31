@@ -1,3 +1,11 @@
 <resources>
-    <style name="Theme.Koki" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Koki" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/koki_window_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:colorAccent">#B8F36B</item>
+    </style>
 </resources>

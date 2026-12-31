@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Koki</string>
     <string name="tile_label">Koki</string>
+    <string name="widget_description">Next task and quick Done from Koki</string>
 </resources>
