@@ -38,3 +38,39 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/test-results/
+
+  emulator-smoke:
+    name: Android emulator smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run app on Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim
+          disable-animations: true
+          script: |
+            adb shell appops set com.koki SYSTEM_ALERT_WINDOW allow
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon
+      - name: Capture Android crash logs
+        if: failure()
+        run: |
+          mkdir -p emulator-diagnostics
+          adb logcat -d -v threadtime AndroidRuntime:E KokiCompanion:E '*:S' > emulator-diagnostics/crash.log || true
+          adb shell dumpsys activity services com.koki > emulator-diagnostics/services.txt || true
+      - name: Upload emulator diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: koki-emulator-diagnostics
+          path: emulator-diagnostics/
