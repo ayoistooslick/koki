@@ -60,6 +60,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim
           disable-animations: true
           script: |
+            ./gradlew :app:installDebug :app:installDebugAndroidTest --no-daemon
             adb shell appops set com.koki SYSTEM_ALERT_WINDOW allow
             ./gradlew :app:connectedDebugAndroidTest --no-daemon
       - name: Capture Android crash logs
