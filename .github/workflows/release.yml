@@ -39,8 +39,17 @@ jobs:
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
-      - name: Build release APK and instrumentation test APK
-        run: ./gradlew :app:assembleRelease :app:assembleDebugAndroidTest --no-daemon
+      - name: Build release APK
+        run: |
+          set -o pipefail
+          if ! ./gradlew :app:assembleRelease --no-daemon > /tmp/release-build.log 2>&1; then
+            tail -n 80 /tmp/release-build.log
+            exit 1
+          fi
+          tail -n 5 /tmp/release-build.log
+
+      - name: Build instrumentation test APK
+        run: ./gradlew :app:assembleDebugAndroidTest --no-daemon
 
       - name: Verify APK and generate checksum
         id: package
