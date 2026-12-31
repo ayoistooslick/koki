@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,26 +37,33 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+        run: |
+          if ! ./gradlew :app:testDebugUnitTest --no-daemon > /tmp/unit.log 2>&1; then
+            tail -n 60 /tmp/unit.log
+            exit 1
+          fi
+          tail -n 4 /tmp/unit.log
 
       - name: Build release APK
         run: |
-          set -o pipefail
           if ! ./gradlew :app:assembleRelease --no-daemon > /tmp/release-build.log 2>&1; then
             tail -n 80 /tmp/release-build.log
             exit 1
           fi
-          tail -n 5 /tmp/release-build.log
+          tail -n 4 /tmp/release-build.log
 
       - name: Build instrumentation test APK
-        run: ./gradlew :app:assembleDebugAndroidTest --no-daemon
+        run: |
+          if ! ./gradlew :app:assembleDebugAndroidTest --no-daemon > /tmp/androidtest-build.log 2>&1; then
+            tail -n 60 /tmp/androidtest-build.log
+            exit 1
+          fi
+          tail -n 4 /tmp/androidtest-build.log
 
       - name: Verify APK and generate checksum
-        id: package
         run: |
           set -euo pipefail
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           APK="app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
           OUT="Koki-${VERSION}-Android.apk"
@@ -69,22 +76,34 @@ jobs:
           echo "APK: $OUT"
           cat "${OUT}.sha256"
 
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: koki-release
+          path: |
+            Koki-*-Android.apk
+            Koki-*-Android.apk.sha256
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: koki-release
+          path: dist
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: "Koki ${{ github.ref_name }}"
           body_path: CHANGELOG.md
           files: |
-            Koki-*-Android.apk
-            Koki-*-Android.apk.sha256
+            dist/Koki-*-Android.apk
+            dist/Koki-*-Android.apk.sha256
           fail_on_unmatched_files: true
           make_latest: true
-
-      - name: Upload release artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: koki-release-${{ steps.package.outputs.version }}
-          path: |
-            Koki-*-Android.apk
-            Koki-*-Android.apk.sha256
