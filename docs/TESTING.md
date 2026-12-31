@@ -8,6 +8,8 @@ Run unit and Robolectric tests:
 ./gradlew :app:testDebugUnitTest
 ```
 
+Robolectric's Android 14 runtime jar is resolved as a Gradle dependency and copied to `app/build/robolectric-deps`; tests run in offline Robolectric mode so they do not download anything at test time.
+
 Run instrumentation tests on a device or emulator:
 
 ```

@@ -38,7 +38,7 @@ class NotificationHelperTest {
         nm.cancelAll()
     }
 
-    private fun task(due: Long = System.currentTimeMillis() + 15 * 60_000L + 20_000L) =
+    private fun task(due: Long = System.currentTimeMillis() + 15 * 60_000L + 59_000L) =
         Task(id = 42, title = "Buy milk", notes = "Semi skimmed", category = "Errand", dueAt = due, snoozeMinutes = 15)
 
     @Test
@@ -75,8 +75,10 @@ class NotificationHelperTest {
         val now = ZonedDateTime.now()
         val minute = now.hour * 60 + now.minute
         settings.setQuietHoursEnabled(true)
-        settings.setQuietStart((minute + 1438) % 1440)
-        settings.setQuietEnd((minute + 3) % 1440)
+        // Wide window around the current minute so a minute rollover during
+        // the test cannot move the clock outside quiet hours.
+        settings.setQuietStart((minute + 1435) % 1440)
+        settings.setQuietEnd((minute + 25) % 1440)
 
         val posted = helper.postReminder(task(), slot = 0, totalSlots = 1, gaming = false)
         assertThat(posted).isFalse()

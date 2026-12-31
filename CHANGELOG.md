@@ -79,7 +79,7 @@ Koki 1.1.0 is a full rebuild of the app after physical-device testing of 1.0.0 s
 - Added instrumentation tests for Room DAO and a Compose UI smoke test (onboarding → create task). They compile in CI; an Android emulator was not available in the build environment, so emulator execution must be done on a device or CI emulator.
 
 ## Signing and installation
-- No release keystore secrets were available. The APK is built as a release variant and signed with the standard Android debug key so it installs on real devices. It is not suitable for Play Store publishing until a private release keystore is added (see README).
+- No release keystore secrets were available. The APK is built as a release variant and signed with a debug key so it installs on real devices. It is not suitable for Play Store publishing until a private release keystore is added (see README).
 - If you installed the CI-built 1.0.0 artifact, uninstall it first if Android reports a signature conflict.
 
 ## Known limits (need physical-device verification)

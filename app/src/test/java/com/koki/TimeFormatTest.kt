@@ -28,8 +28,14 @@ class TimeFormatTest {
 
     @Test
     fun dueSummaryContainsDayAndTime() {
-        val summary = TimeFormat.dueSummary(System.currentTimeMillis() + 3_600_000)
+        // Fixed local noon so the result never depends on the wall clock or
+        // crosses midnight ("Tomorrow").
+        val zone = java.time.ZoneId.of("UTC")
+        val noon = java.time.ZonedDateTime.of(2026, 6, 15, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val summary = TimeFormat.dueSummary(noon + 3_600_000, noon, zone)
         assert(summary.contains("Today")) { summary }
         assert(summary.contains("·")) { summary }
+        val tomorrow = TimeFormat.dueSummary(noon + 24 * 3_600_000, noon, zone)
+        assert(tomorrow.contains("Tomorrow")) { tomorrow }
     }
 }

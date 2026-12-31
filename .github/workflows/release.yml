@@ -33,7 +33,15 @@ jobs:
             echo "KOKI_KEYSTORE_FILE=$RUNNER_TEMP/koki-release.keystore" >> "$GITHUB_ENV"
             echo "Release signing key loaded from repository secrets."
           else
-            echo "No release keystore secret is configured. The APK uses the standard debug signing key."
+            echo "No release keystore secret is configured. Generating a temporary debug-signing keystore for this build."
+            KS="$RUNNER_TEMP/koki-debug.keystore"
+            keytool -genkeypair -keystore "$KS" -storepass android -alias androiddebugkey \
+              -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+            echo "KOKI_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
+            echo "KOKI_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
+            echo "KOKI_KEY_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
+            echo "KOKI_KEY_PASSWORD=android" >> "$GITHUB_ENV"
           fi
 
       - name: Run unit tests

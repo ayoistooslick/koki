@@ -74,6 +74,24 @@ android {
     }
 }
 
+// Robolectric's Android runtime jar is resolved through Gradle (and therefore
+// cached and retried by Gradle) instead of being fetched from Maven Central at
+// test time. This keeps unit tests working offline and on CI.
+val robolectricSdkJar by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
+val prepareRobolectricDeps = tasks.register<Copy>("prepareRobolectricDeps") {
+    from(robolectricSdkJar)
+    into(robolectricDepsDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(prepareRobolectricDeps)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricDepsDir.get().asFile.absolutePath)
+}
+
 dependencies {
     implementation(project(":core:character"))
 
@@ -117,6 +135,8 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     testImplementation("com.google.truth:truth:1.4.4")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    robolectricSdkJar("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricSdkJar("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     testImplementation("androidx.test:core-ktx:1.6.1")
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("androidx.room:room-testing:2.6.1")
