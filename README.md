@@ -6,14 +6,14 @@ Everything stays on your device: no account, no cloud, no analytics, no ads and 
 
 ## Download
 
-- **Koki 1.1.0 APK:** https://github.com/ayoistooslick/koki/releases/download/v1.1.0/Koki-1.1.0-Android.apk
-- **Checksum:** https://github.com/ayoistooslick/koki/releases/download/v1.1.0/Koki-1.1.0-Android.apk.sha256
+- **Koki 1.2.1 APK:** https://github.com/ayoistooslick/koki/releases/download/v1.2.1/Koki-1.2.1-Android.apk
+- **Checksum:** https://github.com/ayoistooslick/koki/releases/download/v1.2.1/Koki-1.2.1-Android.apk.sha256
 - Release notes: [CHANGELOG.md](CHANGELOG.md)
 
 Verify the download:
 
 ```
-sha256sum -c Koki-1.1.0-Android.apk.sha256
+sha256sum -c Koki-1.2.1-Android.apk.sha256
 ```
 
 Requirements: Android 8.0 (API 26) or newer. Built for Android 15 (API 35).
@@ -29,7 +29,7 @@ Requirements: Android 8.0 (API 26) or newer. Built for Android 15 (API 35).
 - **Floating companion:** visible On/Off switch in the app, Quick Settings tile, drag with edge snapping, saved position, rotation handling, tap-for-task-panel, reminder reactions and notification fallback when overlay access is missing.
 - **Gaming mode:** hides the companion and sends a five-step notification sequence (due time, +2, +5, +10, +20 minutes). Optional automatic game detection via Usage access.
 - **Reminder reliability:** exact alarms when allowed with inexact fallback, quiet hours deferral, recurring tasks, reboot/timezone/clock recovery, 12-hour WorkManager reconcile and duplicate prevention.
-- **Koki character:** original animated Canvas character with ten states (idle, curious, happy, alert, urgent, sleeping, thinking, sad, greeting, dragging) and adjustable animation intensity.
+- **Koki character:** original animated Canvas character with ten states (idle, curious, happy, alert, urgent, sleeping, thinking, sad, greeting, dragging) and adjustable animation intensity. The experimental 3D renderer remains opt-in until its model matches the original design and is device-validated.
 - **Supporting features:** home-screen widget with working Done, share-to-Koki, JSON backup export/restore via the system file picker, history with statistics, quiet hours and notification sound preferences.
 
 ## Permissions

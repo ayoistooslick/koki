@@ -1,3 +1,22 @@
+# Koki 1.2.1 — Floating companion stability
+
+Koki 1.2.1 is a corrective release focused on restoring the original character and preventing the floating companion from destabilising the app.
+
+## What changed
+
+- Restored the original animated Canvas Koki as the default renderer across the app and floating overlay. The experimental SceneView/Filament renderer is opt-in until its model is redesigned to match Koki and validated on real devices.
+- Made the floating character window explicitly circular and fixed-size instead of relying on `WRAP_CONTENT`.
+- Apply the saved edge and vertical position before the window is attached, avoiding an incorrect first-frame position.
+- Added guarded touch handling and diagnostic logging around companion gestures.
+- Added Android 15 emulator coverage that starts the companion and exercises tap and drag interactions, plus crash-log collection on failure.
+
+## Signing and installation
+
+- v1.2.1 uses the same permanent release signing identity introduced in v1.2.0. It should update an installed v1.2.0 without requiring an uninstall.
+- v1.1.0 was signed with a different temporary key. Users still on v1.1.0 must uninstall that build before installing v1.2.1.
+
+---
+
 # Koki 1.2.0 — Real-time 3D companion
 
 Koki 1.2.0 upgrades the companion to a real-time 3D character and stabilises the floating companion, alerting, panel, shared state and release signing.
