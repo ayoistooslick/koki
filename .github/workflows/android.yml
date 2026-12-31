@@ -45,7 +45,9 @@ jobs:
 
   emulator-smoke:
     name: Android emulator smoke test
-    runs-on: ubuntu-latest
+    # Ubuntu 22.04 is the stable hosted image for the Android emulator/KVM stack.
+    # ubuntu-latest currently resolves to 26.04, where this AVD never registers with adb.
+    runs-on: ubuntu-22.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -57,12 +59,13 @@ jobs:
       - name: Run app on Android 15 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
+          emulator-boot-timeout: 900
           script: |
             ./gradlew :app:installDebug :app:installDebugAndroidTest --no-daemon
             adb shell appops set com.koki SYSTEM_ALERT_WINDOW allow
