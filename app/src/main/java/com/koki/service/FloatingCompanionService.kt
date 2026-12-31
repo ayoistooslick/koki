@@ -69,10 +69,6 @@ import kotlin.math.roundToInt
 @AndroidEntryPoint
 class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
-    private companion object {
-        const val TAG = "KokiCompanion"
-    }
-
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var repo: TaskRepository
     @Inject lateinit var coordinator: TaskActionCoordinator
@@ -652,6 +648,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val TAG = "KokiCompanion"
         const val ACTION_SHOW = "com.koki.action.SHOW_COMPANION"
         const val ACTION_HIDE = "com.koki.action.HIDE_COMPANION"
     }
