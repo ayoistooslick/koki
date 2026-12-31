@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,10 +58,13 @@ class KokiUiSmokeTest {
         }
 
         SystemClock.sleep(500)
-        assert(composeRule.activity.isFinishing.not()) { "Main activity unexpectedly finished after companion gesture" }
-        assert(manager.getRunningServices(100).any {
-            it.service.className.endsWith("FloatingCompanionService")
-        }) { "Floating companion service stopped after tap/drag" }
+        assertTrue("Main activity unexpectedly finished after companion gesture", !composeRule.activity.isFinishing)
+        assertTrue(
+            "Floating companion service stopped after tap/drag",
+            manager.getRunningServices(100).any {
+                it.service.className.endsWith("FloatingCompanionService")
+            }
+        )
     }
 
     private fun injectTap(x: Float, y: Float) {
