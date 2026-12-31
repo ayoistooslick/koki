@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
+import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -67,6 +68,10 @@ import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOwner {
+
+    private companion object {
+        const val TAG = "KokiCompanion"
+    }
 
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var repo: TaskRepository
@@ -176,8 +181,8 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         setupOwners(view)
         charView = view
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            charSizePx,
+            charSizePx,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
@@ -217,19 +222,33 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         // Touch handling on the stable attached view. Use raw screen coordinates so
         // moving the window never breaks the gesture.
         view.setOnTouchListener { _, event ->
-            handleCharacterTouch(event)
+            // A bad gesture must never take down the host app or leave the overlay
+            // in a half-dragged state. Keep failures visible in logcat for diagnosis.
+            try {
+                handleCharacterTouch(event)
+            } catch (error: RuntimeException) {
+                Log.e(TAG, "Companion touch handling failed", error)
+                dragging = false
+                moved = false
+                snapJob?.cancel()
+                charState = KokiCharacterState.IDLE
+                stateController.clearTransient()
+            }
             true
         }
 
+        // Resolve the saved edge/position before attachment so the first frame
+        // is never placed at the default origin or centre of the display.
+        positionCharacter()
         try {
             windowManager.addView(view, params)
             charAttached = true
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.e(TAG, "Unable to attach companion window", error)
             charView = null
             stopSelf()
             return
         }
-        positionCharacter()
     }
 
     private fun handleCharacterTouch(event: MotionEvent): Boolean {

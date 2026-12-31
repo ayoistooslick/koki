@@ -33,7 +33,8 @@ fun KokiAvatar(
     size: Dp = 96.dp,
     intensity: Float = 1f,
     onTap: (() -> Unit)? = null,
-    prefer3D: Boolean = true
+    // Keep the stable, original Koki renderer as the production default. Filament is opt-in until validated on-device.
+    prefer3D: Boolean = false
 ) {
     val inspection = LocalInspectionMode.current
     if (!prefer3D || inspection) {
