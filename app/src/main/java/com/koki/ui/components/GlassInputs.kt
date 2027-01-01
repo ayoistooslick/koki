@@ -1,5 +1,6 @@
 package com.koki.ui.components
 
+import com.koki.ui.theme.KokiIcons
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -114,7 +113,7 @@ fun KokiTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         GlassIconButton(
-            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+            icon = KokiIcons.ArrowBack,
             contentDescription = "Back",
             onClick = onBack
         )

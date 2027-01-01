@@ -91,3 +91,10 @@ All tasks, preferences and history stay in the app's private storage. Backup exp
 - [Testing](docs/TESTING.md)
 - [Privacy](docs/PRIVACY.md)
 - [Changelog](CHANGELOG.md)
+
+
+## Visual assets
+
+Koki bundles the Manrope Variable typeface locally under the SIL Open Font License, so typography works offline. The app uses a small app-owned set of outlined vector icons instead of the full Material Icons Extended library. The companion character keeps its original silhouette and is rendered with comic ink outlines and flat colour blocks; no character art is downloaded at runtime.
+
+See [the design system](docs/DESIGN_SYSTEM.md), [character guide](docs/CHARACTER.md) and [Manrope licence notice](app/src/main/assets/licenses/Manrope-OFL.txt).

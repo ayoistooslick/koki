@@ -1,5 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><style>
-@keyframes alert{0%,100%{transform:translateY(0) rotate(0)}18%{transform:translateY(-24px) rotate(-5deg)}36%{transform:translateY(0) rotate(4deg)}54%{transform:translateY(-12px) rotate(-3deg)}72%{transform:translateY(0) rotate(0)}}
-@keyframes ping{0%{opacity:0;transform:scale(.5)}30%{opacity:.8}100%{opacity:0;transform:scale(1.4)}}
-.creature{transform-origin:256px 390px;animation:alert 1.15s cubic-bezier(.3,.7,.3,1) infinite}.ping{transform-origin:256px 250px;animation:ping 1.15s ease-out infinite}
-</style></defs><circle class="ping" cx="256" cy="245" r="115" fill="none" stroke="#B8F36B" stroke-width="8"/><g class="creature"><image href="koki-master.svg" width="512" height="512"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">Koki alert animation</title>
+<defs>
+<style>
+@keyframes leap {
+  0%,100% { transform:translateY(0) rotate(0) scale(1,1) }
+  15% { transform:translateY(-42px) rotate(-7deg) scale(.94,1.12) }
+  32% { transform:translateY(5px) rotate(5deg) scale(1.1,.9) }
+  52% { transform:translateY(-24px) rotate(-4deg) scale(.97,1.06) }
+  72% { transform:translateY(2px) rotate(2deg) scale(1.04,.96) }
+}
+@keyframes burst {
+  0% { opacity:0; transform:scale(.55) rotate(-8deg) }
+  22% { opacity:1; transform:scale(1) rotate(0) }
+  78% { opacity:.9; transform:scale(1.04) rotate(2deg) }
+  100% { opacity:0; transform:scale(1.22) rotate(5deg) }
+}
+@keyframes tick {
+  0%,100% { opacity:.35; transform:translateY(0) }
+  50% { opacity:1; transform:translateY(-8px) }
+}
+.creature { transform-origin:256px 398px; animation:leap 1.05s cubic-bezier(.25,.75,.25,1) infinite }
+.burst { transform-origin:256px 252px; animation:burst 1.05s ease-out infinite }
+.tick { animation:tick .55s ease-in-out infinite }
+</style>
+</defs>
+<g class="burst" fill="none" stroke="#25312B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M256 42 L276 105 L330 64 L321 131 L390 119 L354 176 L427 201 L364 236 L420 291 L344 289 L354 365 L292 323 L256 388 L223 323 L158 365 L169 289 L92 291 L148 236 L85 201 L158 176 L122 119 L191 131 L182 64 L236 105 Z"/>
+</g>
+<g class="tick" fill="none" stroke="#7EBE4A" stroke-width="9" stroke-linecap="round">
+  <path d="M65 235 L28 219 M74 278 L31 278 M447 235 L484 219 M438 278 L481 278"/>
+</g>
+<g class="creature"><image href="koki-master.svg" width="512" height="512"/></g>
+</svg>

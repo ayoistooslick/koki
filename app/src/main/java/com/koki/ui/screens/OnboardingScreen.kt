@@ -1,5 +1,6 @@
 package com.koki.ui.screens
 
+import com.koki.ui.theme.KokiIcons
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -33,11 +34,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -278,11 +274,11 @@ private fun WelcomePage(onNext: () -> Unit) {
         )
         Spacer(Modifier.height(22.dp))
         GlassPanel(Modifier.fillMaxWidth()) {
-            FeatureRow(Icons.Rounded.Layers, "A companion that floats with you", "Tap it for a task panel, drag it to any edge.")
+            FeatureRow(KokiIcons.Layers, "A companion that floats with you", "Tap it for a task panel, drag it to any edge.")
             Spacer(Modifier.height(12.dp))
-            FeatureRow(Icons.Rounded.Notifications, "Reminders that follow through", "Done and Snooze work from the app, notifications and panel.")
+            FeatureRow(KokiIcons.Notifications, "Reminders that follow through", "Done and Snooze work from the app, notifications and panel.")
             Spacer(Modifier.height(12.dp))
-            FeatureRow(Icons.Rounded.SportsEsports, "Quiet during games", "Gaming mode steps aside and uses notifications instead.")
+            FeatureRow(KokiIcons.SportsEsports, "Quiet during games", "Gaming mode steps aside and uses notifications instead.")
         }
         Spacer(Modifier.height(18.dp))
         KokiPrimaryButton("Get started", onNext, Modifier.fillMaxWidth())
@@ -371,7 +367,7 @@ private fun RemindersPage(
         PageHeader(
             title = "Never miss a moment",
             body = "Koki needs two kinds of access for reminders. You stay in control and can change both later.",
-            icon = Icons.Rounded.Notifications
+            icon = KokiIcons.Notifications
         )
         Spacer(Modifier.height(20.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -444,7 +440,7 @@ private fun GamesPage(
         PageHeader(
             title = "Quiet during games",
             body = "Optionally, Koki can tell when a game is in front, hide the companion and use the gaming reminder sequence instead.",
-            icon = Icons.Rounded.Shield
+            icon = KokiIcons.Shield
         )
         Spacer(Modifier.height(20.dp))
         PermissionRow(

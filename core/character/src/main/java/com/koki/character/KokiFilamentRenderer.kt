@@ -420,7 +420,7 @@ internal class KokiFilamentRenderer(
         val target = KokiMotionSpec.pose(state)
         val motion = KokiRenderPolicy.effectiveMotion(intensity, 1f)
         val smoothed = 1f - exp(-delta * 9f)
-        lift += (target.lift / 100f * 0.42f * motion - lift) * smoothed
+        lift += (-target.lift / 100f * 0.42f * motion - lift) * smoothed
         tilt += (target.tilt * motion - tilt) * smoothed
         yaw += (target.yaw * motion - yaw) * smoothed
         scaleX += ((1f + (target.scaleX - 1f) * motion) - scaleX) * smoothed

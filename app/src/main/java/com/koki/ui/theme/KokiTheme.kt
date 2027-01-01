@@ -19,11 +19,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.koki.R
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
@@ -172,74 +176,86 @@ object KokiMotion {
     }
 }
 
-/*
- * A typographic pairing rather than a decorative typeface everywhere:
- * serif display headings give the app a calm editorial voice; native sans-serif
- * stays crisp in controls, task rows and dense settings copy.
+/**
+ * Manrope is bundled in res/font so every screen has the same typography
+ * offline. A single variable font file supplies the full weight range.
  */
-private val KokiDisplay = FontFamily.Serif
-private val KokiText = FontFamily.SansSerif
+@OptIn(ExperimentalTextApi::class)
+private val KokiFont = FontFamily(
+    Font(R.font.manrope_variable, FontWeight.Light,
+        variationSettings = FontVariation.Settings(FontVariation.weight(300))),
+    Font(R.font.manrope_variable, FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.manrope_variable, FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.manrope_variable, FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.manrope_variable, FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+    Font(R.font.manrope_variable, FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(800)))
+)
 
 val KokiTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = KokiDisplay, fontWeight = FontWeight.Bold, fontSize = 40.sp,
-        lineHeight = 46.sp, letterSpacing = (-0.5).sp
+        fontFamily = KokiFont, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp,
+        lineHeight = 46.sp, letterSpacing = (-1.1).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = KokiDisplay, fontWeight = FontWeight.Bold, fontSize = 33.sp,
-        lineHeight = 39.sp, letterSpacing = (-0.35).sp
+        fontFamily = KokiFont, fontWeight = FontWeight.ExtraBold, fontSize = 33.sp,
+        lineHeight = 39.sp, letterSpacing = (-0.8).sp
     ),
     displaySmall = TextStyle(
-        fontFamily = KokiDisplay, fontWeight = FontWeight.Bold, fontSize = 29.sp,
-        lineHeight = 35.sp, letterSpacing = (-0.2).sp
+        fontFamily = KokiFont, fontWeight = FontWeight.Bold, fontSize = 29.sp,
+        lineHeight = 35.sp, letterSpacing = (-0.6).sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = KokiDisplay, fontWeight = FontWeight.Bold, fontSize = 27.sp,
-        lineHeight = 33.sp, letterSpacing = (-0.2).sp
+        fontFamily = KokiFont, fontWeight = FontWeight.Bold, fontSize = 27.sp,
+        lineHeight = 33.sp, letterSpacing = (-0.5).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.Bold, fontSize = 23.sp,
-        lineHeight = 29.sp, letterSpacing = (-0.25).sp
+        fontFamily = KokiFont, fontWeight = FontWeight.Bold, fontSize = 23.sp,
+        lineHeight = 29.sp, letterSpacing = (-0.35).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 20.sp,
-        lineHeight = 26.sp, letterSpacing = 0.sp
+        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 20.sp,
+        lineHeight = 26.sp, letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 18.sp,
-        lineHeight = 24.sp, letterSpacing = 0.sp
+        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 18.sp,
+        lineHeight = 24.sp, letterSpacing = (-0.1).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
         lineHeight = 22.sp, letterSpacing = 0.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+        fontFamily = KokiFont, fontWeight = FontWeight.Medium, fontSize = 14.sp,
         lineHeight = 20.sp, letterSpacing = 0.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.Normal, fontSize = 16.sp,
+        fontFamily = KokiFont, fontWeight = FontWeight.Normal, fontSize = 16.sp,
         lineHeight = 24.sp, letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.Normal, fontSize = 14.sp,
-        lineHeight = 20.sp, letterSpacing = 0.05.sp
+        fontFamily = KokiFont, fontWeight = FontWeight.Normal, fontSize = 14.sp,
+        lineHeight = 20.sp, letterSpacing = 0.02.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.Normal, fontSize = 13.sp,
-        lineHeight = 18.sp, letterSpacing = 0.05.sp
+        fontFamily = KokiFont, fontWeight = FontWeight.Normal, fontSize = 13.sp,
+        lineHeight = 18.sp, letterSpacing = 0.02.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+        fontFamily = KokiFont, fontWeight = FontWeight.Bold, fontSize = 14.sp,
         lineHeight = 20.sp, letterSpacing = 0.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
-        lineHeight = 16.sp, letterSpacing = 0.25.sp
+        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
+        lineHeight = 16.sp, letterSpacing = 0.15.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = KokiText, fontWeight = FontWeight.Medium, fontSize = 11.sp,
-        lineHeight = 15.sp, letterSpacing = 0.3.sp
+        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 11.sp,
+        lineHeight = 15.sp, letterSpacing = 0.2.sp
     )
 )
 

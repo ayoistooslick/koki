@@ -4,6 +4,32 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Koki's skinned GLB is generated from the checked-in, standard-library-only
+// Python source. Regenerate it when that source changes so local and CI APKs
+// always contain the same comic-ink model.
+val generateKokiCharacterModel by tasks.registering(Exec::class) {
+    val generator = rootProject.file("tools/generate_koki_glb.py")
+    val model = layout.projectDirectory.file("src/main/assets/models/koki.glb")
+    inputs.file(generator)
+    outputs.file(model)
+    val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    commandLine(python, generator.absolutePath)
+}
+
+val verifyKokiCharacterModel by tasks.registering(Exec::class) {
+    val validator = rootProject.file("tools/validate_koki_glb.py")
+    val model = layout.projectDirectory.file("src/main/assets/models/koki.glb")
+    inputs.file(validator)
+    inputs.file(model)
+    dependsOn(generateKokiCharacterModel)
+    val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    commandLine(python, validator.absolutePath, model.asFile.absolutePath)
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(verifyKokiCharacterModel)
+}
+
 android {
     namespace = "com.koki.character"
     compileSdk = 35
@@ -34,6 +60,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.activity:activity-compose:1.9.3")
+
+    testImplementation("junit:junit:4.13.2")
 
     // Real-time physically based 3D rendering for Koki. Filament is used
     // directly through a TextureView so the same renderer works in the main
