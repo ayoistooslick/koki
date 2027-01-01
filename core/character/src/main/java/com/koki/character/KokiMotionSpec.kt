@@ -23,8 +23,8 @@ object KokiMotionSpec {
         KokiCharacterState.CURIOUS -> KokiPoseTarget(-2f, -8f, 0f, 1f, 1f)
         KokiCharacterState.HAPPY -> KokiPoseTarget(-7f, 0f, 0f, 1.03f, 1.04f)
         KokiCharacterState.COMPLETED -> KokiPoseTarget(-12f, 0f, 0f, 1.04f, 1.06f)
-        KokiCharacterState.ALERT -> KokiPoseTarget(-9f, 0f, 0f, 1f, 1.01f)
-        KokiCharacterState.URGENT -> KokiPoseTarget(-11f, 0f, 0f, 0.98f, 1.03f)
+        KokiCharacterState.ALERT -> KokiPoseTarget(-18f, -3f, 0f, 1.08f, 0.88f)
+        KokiCharacterState.URGENT -> KokiPoseTarget(-24f, 4f, 0f, 1.12f, 0.82f)
         KokiCharacterState.ANGRY -> KokiPoseTarget(-4f, 10f, 0f, 0.95f, 1.06f)
         KokiCharacterState.SLEEP -> KokiPoseTarget(5f, 9f, 0f, 1.03f, 0.97f)
         KokiCharacterState.SAD -> KokiPoseTarget(6f, -5f, 0f, 0.99f, 0.97f)
@@ -35,7 +35,8 @@ object KokiMotionSpec {
 
     /** Playback speed for a state's clip. Alert states move a little faster. */
     fun speed(state: KokiCharacterState): Float = when (state) {
-        KokiCharacterState.ALERT, KokiCharacterState.URGENT, KokiCharacterState.ANGRY -> 1.15f
+        KokiCharacterState.ALERT, KokiCharacterState.URGENT -> 1.3f
+        KokiCharacterState.ANGRY -> 1.15f
         KokiCharacterState.COMPLETED, KokiCharacterState.HAPPY, KokiCharacterState.GREETING -> 1.05f
         KokiCharacterState.SLEEP -> 0.85f
         else -> 1f
