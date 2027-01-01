@@ -1,5 +1,6 @@
 package com.koki.ui.screens
 
+import com.koki.ui.theme.KokiIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +20,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cancel
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -149,7 +146,7 @@ private fun HistoryCard(task: Task, onDelete: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                if (completed) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
+                if (completed) KokiIcons.CheckCircle else KokiIcons.Cancel,
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(22.dp)
@@ -181,7 +178,7 @@ private fun HistoryCard(task: Task, onDelete: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             GlassIconButton(
-                icon = Icons.Rounded.Delete,
+                icon = KokiIcons.Delete,
                 contentDescription = "Delete from history",
                 tint = p.danger,
                 onClick = onDelete
