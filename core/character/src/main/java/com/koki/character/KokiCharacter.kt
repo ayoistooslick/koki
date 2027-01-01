@@ -241,7 +241,7 @@ fun KokiCharacter(
             else -> 0f
         } * motion
 
-        val cy = baseCy - lift * (0.35f + 0.65f * motion) * u + (bounce + tapSquashLift(pulse.value)) * u
+        val cy = baseCy + lift * (0.35f + 0.65f * motion) * u + (bounce + tapSquashLift(pulse.value)) * u
         val tiltDeg = tilt * (0.4f + 0.6f * motion) +
             if (state == KokiCharacterState.DRAGGING) sin(time * 5f) * 3f * motion else 0f
         val sx = bodyScaleX * (1f - pulse.value * 0.07f) * (1f + loop * 0.012f * motion)
