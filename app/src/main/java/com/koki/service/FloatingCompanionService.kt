@@ -158,6 +158,8 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
     private var lastBellAt = 0L
 
     private var destroyed = false
+    private var charOwner: OverlayComposeLifecycle? = null
+    private var panelOwner: OverlayComposeLifecycle? = null
     private val arbiter = BellArbiter()
     private val bell = CompanionBell(this)
     private val failureLogged = AtomicBoolean(false)
@@ -206,14 +208,8 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             if (destroyed) return@launch
             val snap = runCatching { settings.snapshot() }.getOrElse { SettingsSnapshot() }
             applySnapshot(snap)
-            // Compose installs its per-window Recomposer when the overlay views
-            // attach and only resumes its frame clock on lifecycle events that
-            // arrive AFTER attach. Keep the service at CREATED while the views
-            // attach, then move to STARTED/RESUMED so recomposition and
-            // animations run for the whole life of the overlay.
             createCharacterWindow()
             if (destroyed) return@launch
-            createPanelWindowIfNeeded()
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
             controller.markRunning(true)
@@ -243,9 +239,41 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         return START_STICKY
     }
 
-    private fun setupOwners(view: ComposeView) {
-        view.setViewTreeLifecycleOwner(this)
-        view.setViewTreeSavedStateRegistryOwner(this)
+    /**
+     * Lifecycle for one overlay ComposeView. Compose's window Recomposer only
+     * starts its recomposition loop and frame clock for lifecycle events that
+     * arrive after the view attaches, so each overlay view gets its own owner
+     * that is driven to CREATED/STARTED/RESUMED right after addView().
+     */
+    private class OverlayComposeLifecycle : LifecycleOwner, SavedStateRegistryOwner {
+        private val registry = LifecycleRegistry(this)
+        private val saved = SavedStateRegistryController.create(this)
+
+        override val lifecycle: Lifecycle get() = registry
+        override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
+
+        fun prepare() {
+            saved.performRestore(null)
+        }
+
+        fun startCompose() {
+            if (registry.currentState == Lifecycle.State.INITIALIZED) {
+                registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+            }
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
+
+        fun destroy() {
+            if (registry.currentState != Lifecycle.State.DESTROYED) {
+                registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+            }
+        }
+    }
+
+    private fun setupOwners(view: ComposeView, owner: OverlayComposeLifecycle) {
+        view.setViewTreeLifecycleOwner(owner)
+        view.setViewTreeSavedStateRegistryOwner(owner)
     }
 
     // ---------------------------------------------------------------------
@@ -314,8 +342,11 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         val sizeDp = (fitted / density).dp
         charSizeDp = sizeDp
         val view = ComposeView(this)
-        setupOwners(view)
+        val owner = OverlayComposeLifecycle()
+        owner.prepare()
+        setupOwners(view, owner)
         charView = view
+        charOwner = owner
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         view.setContent {
             KokiTheme {
@@ -397,10 +428,13 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         try {
             windowManager.addView(view, params)
             charAttached = true
+            owner.startCompose()
         } catch (error: Throwable) {
             Log.e(TAG, "Unable to attach companion window", error)
             charView = null
             charParams = null
+            owner.destroy()
+            charOwner = null
             stopSelf()
         }
     }
@@ -616,7 +650,10 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
     private fun createPanelWindowIfNeeded() {
         if (panelView != null) return
         val view = ComposeView(this)
-        setupOwners(view)
+        val owner = OverlayComposeLifecycle()
+        owner.prepare()
+        setupOwners(view, owner)
+        panelOwner = owner
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         val cardWidth = 304.dp
         view.setContent {
@@ -680,9 +717,16 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         panelOpen = open
         undoJob?.cancel()
         if (!open) undoTask = null
-        val view = panelView ?: return
-        val params = panelParams ?: return
         if (open) {
+            if (panelView == null) createPanelWindowIfNeeded()
+            val view = panelView ?: run {
+                panelOpen = false
+                return
+            }
+            val params = panelParams ?: run {
+                panelOpen = false
+                return
+            }
             if (editingPanel) {
                 editingPanel = false
                 applyPanelFocus(false)
@@ -692,6 +736,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                 try {
                     windowManager.addView(view, params)
                     panelAttached = true
+                    panelOwner?.startCompose()
                 } catch (error: Throwable) {
                     Log.e(TAG, "Unable to attach task panel", error)
                     panelOpen = false
@@ -703,15 +748,27 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             }
         } else {
             editingPanel = false
-            hideKeyboard(view)
-            if (panelAttached) {
+            val view = panelView
+            if (view != null) hideKeyboard(view)
+            if (view != null && panelAttached) {
                 try {
                     windowManager.removeView(view)
                 } catch (_: Throwable) {
                 }
                 panelAttached = false
             }
+            disposePanelView()
         }
+    }
+
+    private fun disposePanelView() {
+        val view = panelView ?: return
+        panelLayoutListener?.let { view.removeOnLayoutChangeListener(it) }
+        panelLayoutListener = null
+        panelOwner?.destroy()
+        panelOwner = null
+        panelView = null
+        panelParams = null
     }
 
     private fun applyPanelFocus(editable: Boolean) {
@@ -1086,6 +1143,9 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             }
         }
         panelAttached = false
+        panelLayoutListener = null
+        panelOwner?.destroy()
+        panelOwner = null
         panelView = null
         panelParams = null
         charView?.let { view ->
@@ -1097,6 +1157,8 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             }
         }
         charAttached = false
+        charOwner?.destroy()
+        charOwner = null
         charView = null
         charParams = null
         scope.cancel()
