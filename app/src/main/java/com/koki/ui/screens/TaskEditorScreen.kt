@@ -1,5 +1,6 @@
 package com.koki.ui.screens
 
+import com.koki.ui.theme.KokiIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -194,7 +188,7 @@ fun TaskEditorScreen(nav: NavController, vm: TaskEditorViewModel = hiltViewModel
                             trailing = {
                                 if (existing != null) {
                                     GlassIconButton(
-                                        icon = Icons.Rounded.Delete,
+                                        icon = KokiIcons.Delete,
                                         contentDescription = "Delete task",
                                         tint = p.danger,
                                         onClick = { confirmDelete = true }
@@ -240,14 +234,14 @@ fun TaskEditorScreen(nav: NavController, vm: TaskEditorViewModel = hiltViewModel
                                     EditorPickerField(
                                         label = "Due date",
                                         value = TimeFormat.date(dueAt),
-                                        icon = Icons.Rounded.CalendarMonth,
+                                        icon = KokiIcons.CalendarMonth,
                                         onClick = { showDate = true },
                                         modifier = Modifier.weight(1f)
                                     )
                                     EditorPickerField(
                                         label = "Due time",
                                         value = TimeFormat.time(dueAt),
-                                        icon = Icons.Rounded.AccessTime,
+                                        icon = KokiIcons.AccessTime,
                                         onClick = { showTime = true },
                                         modifier = Modifier.weight(1f)
                                     )
@@ -306,7 +300,7 @@ fun TaskEditorScreen(nav: NavController, vm: TaskEditorViewModel = hiltViewModel
                                             modifier = Modifier.weight(1f)
                                         )
                                         GlassIconButton(
-                                            icon = Icons.Rounded.Remove,
+                                            icon = KokiIcons.Remove,
                                             contentDescription = "Decrease repeat interval",
                                             onClick = { recurrenceInterval = (recurrenceInterval - 1).coerceAtLeast(1) },
                                             size = 34.dp,
@@ -319,7 +313,7 @@ fun TaskEditorScreen(nav: NavController, vm: TaskEditorViewModel = hiltViewModel
                                             modifier = Modifier.padding(horizontal = 10.dp)
                                         )
                                         GlassIconButton(
-                                            icon = Icons.Rounded.Add,
+                                            icon = KokiIcons.Add,
                                             contentDescription = "Increase repeat interval",
                                             onClick = { recurrenceInterval = (recurrenceInterval + 1).coerceAtMost(365) },
                                             size = 34.dp
@@ -411,7 +405,7 @@ fun TaskEditorScreen(nav: NavController, vm: TaskEditorViewModel = hiltViewModel
                                 text = if (isNew) "Save task" else "Save changes",
                                 onClick = { vm.save(buildTask()) },
                                 enabled = canSave,
-                                icon = Icons.Rounded.Check,
+                                icon = KokiIcons.Check,
                                 modifier = Modifier.weight(1f).testTag("editor_save")
                             )
                         }
