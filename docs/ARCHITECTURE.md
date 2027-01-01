@@ -49,15 +49,17 @@ Koki 1.3.0 is a single-activity native Android app written in Kotlin with Jetpac
 
 ## UI system
 
-`ui/theme/KokiTheme.kt` defines:
+`ui/theme/KokiTheme.kt` defines Koki's Field Notes design language:
 
-- palettes: dark ink/forest and light paper/sage, with `accent` lime in dark and forest green in light
-- opaque content surfaces (`surface`, `surfaceRaised`, `surfaceSunken`, `panelSurface`, `panelBorder`, `separator`, `accentSoft`)
-- one glass material (`glassTop/Bottom`, borders, sheen) used only for controls and navigation
-- `KokiTypography` with strong weight contrast and tight display tracking
-- `KokiSpacing`, `KokiShapes` (concentric radii) and `KokiMotion` tokens
+- semantic light and dark palettes built from warm paper, dark ink, forest green, clay and ochre
+- solid surface roles for cards, forms, panels and dividers; no translucent glass layer, blur or gradient-based controls
+- an editorial serif display face paired with the platform sans-serif for functional interface text
+- `KokiSpacing`, `KokiShapes` and `KokiMotion` tokens shared across the app
+- reduced-motion-aware navigation and interaction timing
 
-`GlassPanel` renders an opaque standard-material card by default and a glass control surface only when `glass = true` (home top bar status pill and bottom dock). `KokiBackground` paints a calm static gradient with light pools once and does not animate. Navigation transitions honour the system animation scale (`KokiMotion.reducedMotion()`). All interactive controls have at least a 48 dp touch target.
+`KokiBackground` is a flat, quiet canvas. `KokiPanel` is the standard opaque surface; the deprecated `GlassPanel` name remains as a source-compatibility wrapper while older screens migrate, but it renders identically as an opaque surface. Primary and secondary controls use solid fills, visible boundaries, and minimum touch targets of 48 dp.
+
+The app remains local-first. The visual refresh adds no network requirement or UI dependency and does not change the task coordinator, Room schema, reminder scheduling, notifications or floating companion state model.
 
 ## Build and CI
 
