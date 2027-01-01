@@ -1,5 +1,6 @@
 package com.koki.ui.screens
 
+import com.koki.ui.theme.KokiIcons
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,9 +22,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -302,14 +300,14 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                                         EditorPickerField(
                                             label = "Starts",
                                             value = QuietHours.formatMinute(quietStart),
-                                            icon = Icons.Rounded.Bedtime,
+                                            icon = KokiIcons.Bedtime,
                                             onClick = { editQuietStart = true },
                                             modifier = Modifier.weight(1f)
                                         )
                                         EditorPickerField(
                                             label = "Ends",
                                             value = QuietHours.formatMinute(quietEnd),
-                                            icon = Icons.Rounded.WbSunny,
+                                            icon = KokiIcons.WbSunny,
                                             onClick = { editQuietEnd = true },
                                             modifier = Modifier.weight(1f)
                                         )
