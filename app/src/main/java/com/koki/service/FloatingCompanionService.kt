@@ -639,6 +639,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                             onTuck = { tuckCompanion() },
                             onClose = { showPanel(false) },
                             onEditorChange = { editable ->
+                                Log.d(TAG, "Panel editor open=$editable")
                                 editingPanel = editable
                                 applyPanelFocus(editable)
                             }

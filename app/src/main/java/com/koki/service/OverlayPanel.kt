@@ -256,6 +256,7 @@ fun KokiOverlayPanel(
                     KokiPrimaryButton(
                         text = "Add task",
                         onClick = {
+                            android.util.Log.d("KokiOverlay", "Add task tapped")
                             editingTask = null
                             confirmDeleteId = null
                             screen = PanelScreen.EDITOR

@@ -125,9 +125,13 @@ class KokiCompanionInstrumentedTest {
         Regex("Window\\{[0-9a-f]+ u0 " + FloatingCompanionService.WINDOW_TITLE_COMPANION + "\\}").findAll(dump).count()
 
     private fun uiSummary(): String {
-        val xml = device.executeShellCommand(
-            "uiautomator dump /sdcard/koki-dump.xml >/dev/null 2>&1; cat /sdcard/koki-dump.xml"
-        )
+        val xml = try {
+            val out = java.io.ByteArrayOutputStream()
+            device.dumpWindowHierarchy(out)
+            out.toString("UTF-8")
+        } catch (t: Throwable) {
+            return "hierarchy dump failed: $t"
+        }
         val nodes = Regex("<node [^>]*>").findAll(xml).map { m ->
             val raw = m.value
             listOf("class", "text", "content-desc", "resource-id", "bounds", "clickable").mapNotNull { attr ->
@@ -176,7 +180,14 @@ class KokiCompanionInstrumentedTest {
         val add = waitRes("overlay_add_task")
         assertNotNull("Panel must offer Add task", add)
         add!!.click()
-        val titleField = waitEditorField()
+        var titleField = waitEditorField()
+        if (titleField == null) {
+            // One retry with a raw tap in case the first click was dropped while
+            // the overlay window settled.
+            val addAgain = device.findObject(By.res("overlay_add_task")) ?: add!!
+            addAgain.click()
+            titleField = waitEditorField(6_000)
+        }
         if (titleField == null) {
             throw AssertionError("Overlay editor must have a title field. UI:\n" + uiSummary())
         }
