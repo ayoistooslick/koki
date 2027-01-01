@@ -1074,6 +1074,12 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                 bell.play(snap.companionBellVolume)
                 lastBellAt = now
                 arbiter.markPlayed(now)
+                // The character's visible alert is the acknowledgement that
+                // Koki has reached the user. Keep the alarm to a short ring;
+                // task actions can still silence it immediately.
+                delay(BELL_RING_WINDOW_MS)
+                bell.cancel()
+                arbiter.clearPending()
             } else {
                 // A suppressed attempt must not pin stale ids and block a
                 // later reminder slot after DND, gaming or silent mode ends.
@@ -1228,5 +1234,6 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         const val WINDOW_TITLE_COMPANION = "KokiCompanion"
         const val WINDOW_TITLE_PANEL = "KokiPanel"
         const val BELL_CONSOLIDATION_MS = 320L
+        const val BELL_RING_WINDOW_MS = 5_000L
     }
 }
