@@ -115,6 +115,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
             set -e
+            mkdir -p artifacts
+            collect() {
+              adb logcat -d > "artifacts/logcat-${MATRIX_NAME}.txt" 2>/dev/null || true
+              adb shell dumpsys window windows > "artifacts/windows-${MATRIX_NAME}.txt" 2>/dev/null || true
+              adb shell dumpsys activity > "artifacts/activity-${MATRIX_NAME}.txt" 2>/dev/null || true
+            }
+            trap collect EXIT
+
             adb wait-for-device
             until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
             adb shell input keyevent 82 || true
@@ -123,8 +131,8 @@ jobs:
             if [ "$CUTOUT" != "none" ] && [ -n "$CUTOUT" ]; then
               adb shell cmd overlay enable "com.android.internal.display.cutout.emulation.$CUTOUT" || true
             fi
-            if [ -n "$WM_SIZE" ]; then adb shell wm size "$WM_SIZE"; fi
-            if [ -n "$DENSITY" ]; then adb shell wm density "$DENSITY"; fi
+            if [ -n "$WM_SIZE" ]; then adb shell wm size "$WM_SIZE" || true; fi
+            if [ -n "$DENSITY" ]; then adb shell wm density "$DENSITY" || true; fi
             adb shell wm size
             adb shell wm density
 
@@ -136,9 +144,15 @@ jobs:
 
             echo "Smoke launch of the real debug APK:"
             adb logcat -c
-            adb shell am start -W -n com.koki/.MainActivity
-            sleep 4
-            adb shell pidof com.koki
+            adb shell am start -W -n com.koki/.MainActivity || true
+            sleep 6
+            PID=$(adb shell pidof com.koki | tr -d '\r' || true)
+            if [ -z "$PID" ]; then
+              echo "Koki process is not alive after launch; crash log:" >&2
+              adb logcat -d | grep -A 60 "FATAL EXCEPTION" >&2 || true
+              exit 1
+            fi
+            echo "Koki PID: $PID"
             adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
             adb shell am force-stop com.koki
             sleep 1
@@ -148,11 +162,6 @@ jobs:
             ./gradlew :app:connectedDebugAndroidTest --no-daemon
             RC=$?
             set -e
-
-            mkdir -p artifacts
-            adb logcat -d > "artifacts/logcat-${MATRIX_NAME}.txt" || true
-            adb shell dumpsys window windows > "artifacts/windows-${MATRIX_NAME}.txt" || true
-            adb shell dumpsys activity > "artifacts/activity-${MATRIX_NAME}.txt" || true
             exit $RC
 
       - name: Upload device test artifacts
