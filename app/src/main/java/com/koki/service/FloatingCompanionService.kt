@@ -356,7 +356,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         // composition context. The automatic WindowRecomposer never resumes for
         // overlay windows, so state writes never recompose without this.
         val charRecomposer = view.createLifecycleAwareWindowRecomposer(
-            coroutineContext = kotlinx.coroutines.Dispatchers.Main.immediate,
+            coroutineContext = kotlinx.coroutines.Dispatchers.Main,
             lifecycle = owner.lifecycle
         )
         view.setParentCompositionContext(charRecomposer)
@@ -669,7 +669,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         owner.startCompose()
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         val panelRecomposer = view.createLifecycleAwareWindowRecomposer(
-            coroutineContext = kotlinx.coroutines.Dispatchers.Main.immediate,
+            coroutineContext = kotlinx.coroutines.Dispatchers.Main,
             lifecycle = owner.lifecycle
         )
         view.setParentCompositionContext(panelRecomposer)

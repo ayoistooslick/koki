@@ -99,6 +99,7 @@ fun KokiOverlayPanel(
 ) {
     val p = Koki.palette
     val scheme = MaterialTheme.colorScheme
+    val view = androidx.compose.ui.platform.LocalView.current
     var screen by remember { mutableStateOf(PanelScreen.LIST) }
     var editingTask by remember { mutableStateOf<Task?>(null) }
     var confirmDeleteId by remember { mutableStateOf<Long?>(null) }
@@ -222,7 +223,11 @@ fun KokiOverlayPanel(
                                 confirmDeleteId = null
                                 screen = PanelScreen.EDITOR
                             },
-                            onDeleteAsk = { android.util.Log.d("KokiOverlay", "delete ask clicked task=$task.id"); confirmDeleteId = task.id },
+                            onDeleteAsk = {
+                                android.util.Log.d("KokiOverlay", "delete ask clicked task=$task.id")
+                                confirmDeleteId = task.id
+                                view.post { view.invalidate() }
+                            },
                             onDeleteCancel = { confirmDeleteId = null },
                             onDeleteConfirm = {
                                 confirmDeleteId = null
