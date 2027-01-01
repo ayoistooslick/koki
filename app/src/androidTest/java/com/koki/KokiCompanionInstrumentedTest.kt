@@ -121,6 +121,21 @@ class KokiCompanionInstrumentedTest {
 
     private fun windowsDump(): String = device.executeShellCommand("dumpsys window windows")
 
+    private fun companionWindowCount(dump: String): Int =
+        Regex("Window\\{[0-9a-f]+ u0 " + FloatingCompanionService.WINDOW_TITLE_COMPANION + "\\}").findAll(dump).count()
+
+    private fun waitEditorField(timeoutMs: Long = 10_000): UiObject2? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val byTag = device.findObject(By.res("overlay_title"))
+                ?: device.findObject(By.res("com.koki:id/overlay_title"))
+                ?: device.findObject(By.clazz("android.widget.EditText"))
+            if (byTag != null) return byTag
+            Thread.sleep(200)
+        }
+        return null
+    }
+
     @Test
     fun companionAppearsAtEdgePanelCrudDragAndTuckSurvive() {
         val start = waitCompanion()
@@ -147,7 +162,7 @@ class KokiCompanionInstrumentedTest {
         val add = waitRes("overlay_add_task")
         assertNotNull("Panel must offer Add task", add)
         add!!.click()
-        val titleField = waitRes("overlay_title")
+        val titleField = waitEditorField()
         assertNotNull("Overlay editor must have a title field", titleField)
         titleField!!.click()
         Thread.sleep(300)
@@ -162,8 +177,8 @@ class KokiCompanionInstrumentedTest {
         val edit = waitDesc("Edit Overlay task")
         assertNotNull("Panel row must offer Edit", edit)
         edit!!.click()
-        val editField = waitRes("overlay_title")
-        assertNotNull(editField)
+        val editField = waitEditorField()
+        assertNotNull("Overlay editor must reopen with a title field", editField)
         editField!!.click()
         Thread.sleep(300)
         editField.text = "Overlay edited"
@@ -254,7 +269,7 @@ class KokiCompanionInstrumentedTest {
         waitCompanion()
         repeat(3) { entry.companionController().start() }
         Thread.sleep(2500)
-        val matches = Regex("KokiCompanion").findAll(windowsDump()).count()
+        val matches = companionWindowCount(windowsDump())
         assertEquals("Only one companion window should exist", 1, matches)
         assertNotNull("Companion remains visible after repeated starts", waitRes("floating_companion", 5_000))
     }

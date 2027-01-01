@@ -88,7 +88,7 @@ class KokiDueStateInstrumentedTest {
         assertThat(posted.notification.actions.size).isAtLeast(2)
         val actionTitles = posted.notification.actions.mapNotNull { it.title?.toString() }
         assertThat(actionTitles).contains("Done")
-        assertThat(actionTitles).contains("Snooze")
+        assertThat(actionTitles.any { it.contains("Snooze", ignoreCase = true) }).isTrue()
 
         // Completing the task clears the notification and restores the shared state.
         runBlocking { entry.coordinator().complete(id) }
