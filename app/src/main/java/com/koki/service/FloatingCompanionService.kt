@@ -21,6 +21,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -318,6 +319,10 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                         modifier = Modifier
                             .size(charSizeDp)
                             .semantics { testTagsAsResourceId = true }
+                    ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
                             .testTag("floating_companion")
                             .semantics { contentDescription = "Floating Koki companion" }
                             .shadow(14.dp, CircleShape)
@@ -343,6 +348,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                             onTap = null,
                             overlay = true
                         )
+                    }
                     }
                 }
             }

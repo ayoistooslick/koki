@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -57,7 +58,7 @@ class KokiUiSmokeTest {
         }
 
         // Open details and edit
-        composeRule.onNodeWithText("Instrumented task").performClick()
+        composeRule.onAllNodesWithText("Instrumented task").onLast().performClick()
         composeRule.waitUntil(8_000) {
             composeRule.onAllNodesWithText("Delete task").fetchSemanticsNodes().isNotEmpty()
         }
@@ -71,7 +72,7 @@ class KokiUiSmokeTest {
         }
 
         // Delete with confirmation
-        composeRule.onNodeWithText("Edited task").performClick()
+        composeRule.onAllNodesWithText("Edited task").onLast().performClick()
         composeRule.waitUntil(8_000) {
             composeRule.onAllNodesWithText("Delete task").fetchSemanticsNodes().isNotEmpty()
         }
