@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -179,6 +180,7 @@ object KokiMotion {
  * Manrope is bundled in res/font so every screen has the same typography
  * offline. A single variable font file supplies the full weight range.
  */
+@OptIn(ExperimentalTextApi::class)
 private val KokiFont = FontFamily(
     Font(R.font.manrope_variable, FontWeight.Light,
         variationSettings = FontVariation.Settings(FontVariation.weight(300))),
