@@ -222,7 +222,7 @@ fun KokiOverlayPanel(
                                 confirmDeleteId = null
                                 screen = PanelScreen.EDITOR
                             },
-                            onDeleteAsk = { confirmDeleteId = task.id },
+                            onDeleteAsk = { android.util.Log.d("KokiOverlay", "delete ask clicked task=$task.id"); confirmDeleteId = task.id },
                             onDeleteCancel = { confirmDeleteId = null },
                             onDeleteConfirm = {
                                 confirmDeleteId = null

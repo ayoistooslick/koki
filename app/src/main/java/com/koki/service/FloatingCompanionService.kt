@@ -355,7 +355,10 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         // Install a lifecycle-aware window Recomposer and use it as the parent
         // composition context. The automatic WindowRecomposer never resumes for
         // overlay windows, so state writes never recompose without this.
-        val charRecomposer = view.createLifecycleAwareWindowRecomposer(lifecycle = owner.lifecycle)
+        val charRecomposer = view.createLifecycleAwareWindowRecomposer(
+            coroutineContext = kotlinx.coroutines.Dispatchers.Main.immediate,
+            lifecycle = owner.lifecycle
+        )
         view.setParentCompositionContext(charRecomposer)
         view.setContent {
             KokiTheme {
@@ -665,7 +668,10 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         panelOwner = owner
         owner.startCompose()
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        val panelRecomposer = view.createLifecycleAwareWindowRecomposer(lifecycle = owner.lifecycle)
+        val panelRecomposer = view.createLifecycleAwareWindowRecomposer(
+            coroutineContext = kotlinx.coroutines.Dispatchers.Main.immediate,
+            lifecycle = owner.lifecycle
+        )
         view.setParentCompositionContext(panelRecomposer)
         val cardWidth = 304.dp
         view.setContent {
