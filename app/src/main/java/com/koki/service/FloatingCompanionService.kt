@@ -349,6 +349,10 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         setupOwners(view, owner)
         charView = view
         charOwner = owner
+        // Advance the per-view lifecycle before setContent so the composition is
+        // created while the owner is already RESUMED; otherwise the window
+        // Recomposer never resumes and state writes do not recompose.
+        owner.startCompose()
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         view.setContent {
             KokiTheme {
@@ -656,6 +660,8 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         owner.prepare()
         setupOwners(view, owner)
         panelOwner = owner
+        // Advance the per-view lifecycle before setContent (see char window).
+        owner.startCompose()
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         val cardWidth = 304.dp
         view.setContent {
