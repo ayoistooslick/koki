@@ -32,9 +32,9 @@ The same twelve states and animation clips are used by the 3D renderer, the Canv
 | `THINKING` | Thinking / checking | Head sway, eyes up |
 | `SLEEPING` | Resting | Slow breathing, closed eyes |
 | `SAD` | Discouraged | Drooped leaves and head |
-| `ALERT` | Task due within ten minutes | Wide eyes, raised leaves |
+| `ALERT` | Task due within ten minutes | Exaggerated jump, compressed take-off pose and raised leaves |
 | `ANGRY` | Overdue task | Angled brow, sharp frown, puffed pose |
-| `URGENT` | Alert escalation | Fast shake and wide eyes |
+| `URGENT` | Alert escalation | Higher, faster jump with a pronounced squash-and-stretch pose |
 | `DRAGGING` | Being moved | Squash, stretch, trail |
 | `COMPLETED` | Task just completed | Jump and sparkle |
 
