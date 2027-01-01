@@ -9,7 +9,7 @@ The first UI foundation pass is called **Field Notes**.
 - **Paper and ink:** warm, low-glare light surfaces and deep evergreen dark surfaces.
 - **Forest, clay and ochre:** one dependable green action color, with clay and ochre reserved for secondary meaning and status.
 - **Solid materials:** opaque cards, sheets and controls. No Liquid Glass, frosted controls, blur, translucent navigation layers or decorative gradients.
-- **Character with restraint:** Koki is the expressive element. The surrounding UI should be quieter so the character and the task remain easy to read.
+- **Character with restraint:** Koki is the expressive element. The surrounding UI should be quieter so the character and the task remain easy to read. The character uses a bold ink outline, flat colour blocks and small halftone accents rather than photorealistic gloss.
 - **Useful density:** the home screen surfaces a short day summary, the next task and the active task list. Detail and configuration live on their own screens.
 
 ## Color tokens
@@ -33,14 +33,13 @@ Colors are not decoration. Danger is for a genuine problem or destructive action
 
 ## Typography
 
-The foundation uses two roles:
+Koki uses **Manrope Variable** for both display and interface roles. The single variable TTF supplies weights 300–800, so the app does not need separate font files for regular, medium, semibold and bold. Display hierarchy comes from size, weight and tighter tracking rather than switching to a different system font.
 
-- **Display:** the platform serif family for the greeting and large editorial headings.
-- **Interface:** the platform sans-serif family for task titles, body copy, forms, labels, controls and settings.
+The font is stored in `app/src/main/res/font/manrope_variable.ttf` and loaded through Compose's local font resource API. It is available on first launch, works with no network connection and continues to respect Android's font-scale accessibility setting. The SIL Open Font License notice is bundled at `app/src/main/assets/licenses/Manrope-OFL.txt`.
 
-This pairing gives Koki a distinct voice while keeping functional text familiar and legible. Weight and size establish hierarchy; labels remain readable and are not used as tiny decoration. Font scaling must continue to work with Android's system accessibility settings.
+## Icons
 
-No remote or downloadable font is required. Koki remains network-permission-free and the design foundation adds no font or UI dependency. A bundled typeface can be evaluated separately once it has been checked on the actual target devices and licensed assets can be included with their notices.
+The app uses the small `KokiIcons` set and individual VectorDrawable resources in `res/drawable`. These are consistent 24dp outlined symbols with round caps and joins, used with semantic content descriptions at icon-only call sites. The large `material-icons-extended` dependency has been removed; no icon font or remote asset fetch is needed.
 
 ## Layout and components
 
@@ -89,4 +88,7 @@ These sources inform the implementation patterns. They are references for platfo
 - [Android Architecture Samples](https://github.com/android/architecture-samples): separation of screen state, ViewModels, data flows and persistence.
 - [Compose state hoisting](https://developer.android.com/develop/ui/compose/state-hoisting): keeping state close to where it is used and exposing events at the right boundary.
 - [Compose performance best practices](https://developer.android.com/develop/ui/compose/performance/bestpractices): stable lazy-list keys and avoiding unnecessary recomposition work.
-- [Compose typography and fonts](https://developer.android.com/develop/ui/compose/text/fonts): type roles, font families and bundled-font options.
+- [Compose typography and fonts](https://developer.android.com/develop/ui/compose/text/fonts): variable fonts and local resource loading.
+- [Material Symbols](https://fonts.google.com/icons): source reference for compact outlined icon shapes; production icons are app-owned vector drawables.
+- [AvatarMake](https://www.avatarmake.com/): no-login cartoon, manga and monster concept maker reviewed for character exploration.
+- [Open Peeps Studio](https://peepstudio.msgenie.art/): no-login editor for CC0 Open Peeps illustrations; useful for human character concepts, not used as Koki's creature source.
