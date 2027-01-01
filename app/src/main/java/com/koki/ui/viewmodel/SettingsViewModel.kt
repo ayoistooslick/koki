@@ -38,6 +38,9 @@ class SettingsViewModel @Inject constructor(
     val companionBellEnabled = settings.companionBellEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val companionBellVolume = settings.companionBellVolume.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 70)
     val companionBellPolicy = settings.companionBellPolicy.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "once")
+    val companionAnchor = settings.companionAnchor.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "right")
+    val companionSize = settings.companionSize.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "standard")
+    val companionTuckAtEdge = settings.companionTuckAtEdge.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val permissionStatus = permissions.status
     val companionRunning = companion.running
 
@@ -90,10 +93,28 @@ class SettingsViewModel @Inject constructor(
     fun setCompanionBellVolume(value: Int) = viewModelScope.launch { settings.setCompanionBellVolume(value) }
     fun setCompanionBellPolicy(value: String) = viewModelScope.launch { settings.setCompanionBellPolicy(value) }
 
+    fun setCompanionAnchor(anchor: String) = viewModelScope.launch {
+        val fraction = when (anchor) {
+            "top" -> 0.82f
+            "left" -> 0.30f
+            else -> 0.24f
+        }
+        settings.setCompanionAnchor(anchor, fraction)
+        companion.sync()
+    }
+
+    fun setCompanionSize(size: String) = viewModelScope.launch {
+        settings.setCompanionSize(size)
+    }
+
+    fun setCompanionTuckAtEdge(value: Boolean) = viewModelScope.launch {
+        settings.setCompanionTuckAtEdge(value)
+    }
+
     fun resetCompanionPosition() = viewModelScope.launch {
         settings.resetCompanionPosition()
         companion.sync()
-        _messages.tryEmit("Companion position reset to the right edge.")
+        _messages.tryEmit("Companion position reset to the upper-right edge.")
     }
 
     fun refresh() {

@@ -7,11 +7,11 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Shared, testable character state controller.
  *
- * Both the main application and the floating companion use one controller
- * instance, so an overdue task moves both into the angry/urgent state together.
+ * Both the main application and the floating companion read the same
+ * controller instance, so a due task moves both into the same expression.
  *
- * Priority: transient action state (dragging, completed) > alert state (due
- * task) > base state (derived from the task list).
+ * Priority: transient interaction state (dragging, completed, tap) >
+ * task-derived alert state (due/overdue task) > base task state.
  */
 class KokiStateController {
     private val _base = MutableStateFlow(KokiCharacterState.IDLE)
@@ -26,6 +26,12 @@ class KokiStateController {
 
     fun setBase(state: KokiCharacterState) {
         _base.value = state
+        recompute()
+    }
+
+    /** Sets the alert state derived from the real task list, or null. */
+    fun setAlert(state: KokiCharacterState?) {
+        _alert.value = state
         recompute()
     }
 

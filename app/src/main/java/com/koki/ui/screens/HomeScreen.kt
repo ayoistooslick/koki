@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,20 +56,18 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
-import com.koki.character.KokiCharacter
 import com.koki.character.KokiAvatar
-import com.koki.character.KokiCharacter
 import com.koki.character.KokiCharacterState
 import com.koki.data.local.Task
 import com.koki.ui.components.GlassIconButton
@@ -79,6 +78,7 @@ import com.koki.ui.components.KokiMiniButton
 import com.koki.ui.components.KokiSectionLabel
 import com.koki.ui.components.LocalHapticEnabled
 import com.koki.ui.theme.Koki
+import com.koki.ui.theme.KokiShapes
 import com.koki.ui.viewmodel.TaskViewModel
 import com.koki.util.PermissionStatus
 import com.koki.util.TimeFormat
@@ -127,14 +127,9 @@ fun HomeScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
     val today = tasks.filter { it.dueAt >= now && sameLocalDay(it.dueAt, now) }
     val upcoming = tasks.filter { it.dueAt >= now && !sameLocalDay(it.dueAt, now) }
     val nextTask = tasks.minByOrNull { it.dueAt }
-    val heroState = when {
-        tasks.isEmpty() -> KokiCharacterState.HAPPY
-        overdue.isNotEmpty() -> KokiCharacterState.URGENT
-        nextTask != null && nextTask.dueAt - now < 60 * 60 * 1000L -> KokiCharacterState.ALERT
-        nextTask != null && nextTask.dueAt - now < 24 * 60 * 60 * 1000L -> KokiCharacterState.CURIOUS
-        else -> KokiCharacterState.IDLE
-    }
-    LaunchedEffect(heroState) { vm.setCharacterBase(heroState) }
+    // One shared character state for the app and the floating companion. It is
+    // derived from the real task list by KokiStateCoordinator, so both always
+    // agree about due and overdue tasks.
     val sharedHeroState by vm.characterState.collectAsState()
     val kokiLines = listOf(
         "Koki is keeping an eye on your day.",
@@ -168,8 +163,8 @@ fun HomeScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
                     )
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 128.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 132.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         item(key = "greeting") { GreetingHeader(now) }
                         if (!permissions.coreComplete) {
@@ -190,10 +185,14 @@ fun HomeScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
                                 onAdd = { nav.navigate("editor") },
                                 onOpenTask = { detailId = it.id },
                                 onKokiTap = {
+                                    vm.interact()
                                     vm.notify(kokiLines[lineIndex % kokiLines.size])
                                     lineIndex++
                                 }
                             )
+                        }
+                        if (tasks.isEmpty()) {
+                            item(key = "empty") { EmptyState(onAdd = { nav.navigate("editor") }) }
                         }
                         if (overdue.isNotEmpty()) {
                             item(key = "header-overdue") { HomeSectionHeader("Overdue", overdue.size, p.danger) }
@@ -255,14 +254,14 @@ fun HomeScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = 12.dp)
+                        .padding(bottom = 14.dp)
                 )
                 SnackbarHost(
                     hostState = snackbar,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = 92.dp, start = 16.dp, end = 16.dp)
+                        .padding(bottom = 98.dp, start = 16.dp, end = 16.dp)
                 )
             }
         }
@@ -318,9 +317,9 @@ private fun GreetingHeader(now: Long) {
         in 18..22 -> "Good evening"
         else -> "Hello, night owl"
     }
-    Column(Modifier.padding(top = 6.dp, bottom = 2.dp)) {
+    Column(Modifier.padding(top = 8.dp, bottom = 2.dp)) {
         Text(greeting, style = MaterialTheme.typography.displayMedium, color = p.ink)
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.height(3.dp))
         Text(TimeFormat.longDate(now), style = MaterialTheme.typography.bodyMedium, color = p.inkMuted)
     }
 }
@@ -341,7 +340,7 @@ private fun HomeTopBar(
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        KokiMark(size = 38.dp)
+        KokiMark(size = 40.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -368,18 +367,19 @@ private fun HomeTopBar(
         GlassPanel(
             modifier = Modifier,
             shape = RoundedCornerShape(50),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             onClick = onCompanionClick,
-            onClickLabel = "Toggle floating companion"
+            onClickLabel = "Toggle floating companion",
+            glass = true
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.defaultMinSize(minHeight = 32.dp)) {
                 Box(
                     Modifier
                         .size(8.dp)
                         .clip(CircleShape)
                         .background(dot)
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(7.dp))
                 Text(label, style = MaterialTheme.typography.labelLarge, color = p.ink)
             }
         }
@@ -402,12 +402,12 @@ private fun HeroPanel(
     val isOverdue = nextTask != null && nextTask.dueAt < now
     GlassPanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(KokiShapes.panel),
         tint = p.accent,
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            KokiAvatar(state = heroState, size = 112.dp, intensity = intensity, onTap = onKokiTap)
+            KokiAvatar(state = heroState, size = 118.dp, intensity = intensity, onTap = onKokiTap)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 KokiSectionLabel(if (nextTask == null) "All clear" else "Next up")
@@ -445,7 +445,8 @@ private fun BottomDock(onAdd: () -> Unit, onHistory: () -> Unit, modifier: Modif
     GlassPanel(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        glass = true
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DockPill(icon = Icons.Rounded.Today, label = "Today", selected = true, onClick = {})
@@ -455,11 +456,14 @@ private fun BottomDock(onAdd: () -> Unit, onHistory: () -> Unit, modifier: Modif
                     .shadow(
                         14.dp,
                         CircleShape,
-                        ambientColor = p.accent.copy(alpha = 0.6f),
-                        spotColor = p.accent.copy(alpha = 0.5f)
+                        ambientColor = p.accent.copy(alpha = 0.55f),
+                        spotColor = p.accent.copy(alpha = 0.45f)
                     )
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(p.accentBright, p.accentSecondary)))
+                    .background(
+                        if (p.isDark) Brush.linearGradient(listOf(p.accentBright, p.accent))
+                        else Brush.linearGradient(listOf(Color(0xFF2F8B55), Color(0xFF1F6B41)))
+                    )
                     .clickable(role = Role.Button, onClickLabel = "Add task", onClick = onAdd)
                     .then(Modifier.testTag("add_task")),
                 contentAlignment = Alignment.Center
@@ -478,10 +482,11 @@ private fun DockPill(icon: ImageVector, label: String, selected: Boolean, onClic
     Row(
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) p.accent.copy(alpha = 0.18f) else Color.Transparent)
-            .then(if (selected) Modifier.border(1.dp, p.accent.copy(alpha = 0.5f), shape) else Modifier)
+            .background(if (selected) p.accentSoft else Color.Transparent)
+            .then(if (selected) Modifier.border(1.dp, p.accent.copy(alpha = 0.35f), shape) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 11.dp),
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = if (selected) p.accent else p.inkMuted, modifier = Modifier.size(18.dp))
@@ -521,9 +526,9 @@ private fun TaskDetailSheet(
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
         ) {
-            GlassPanel(modifier = Modifier.fillMaxWidth(), tint = p.accent) {
+            GlassPanel(modifier = Modifier.fillMaxWidth(), tint = p.accent, shape = RoundedCornerShape(KokiShapes.sheet)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    KokiMark(size = 30.dp)
+                    KokiMark(size = 32.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
                         "TASK",
@@ -536,8 +541,7 @@ private fun TaskDetailSheet(
                     GlassIconButton(
                         icon = Icons.Rounded.Close,
                         contentDescription = "Close task details",
-                        onClick = onDismiss,
-                        size = 34.dp
+                        onClick = onDismiss
                     )
                 }
                 Spacer(Modifier.height(12.dp))

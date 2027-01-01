@@ -28,13 +28,17 @@ android {
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.activity:activity-compose:1.9.3")
-    // Real-time physically based 3D rendering for the Koki companion. Used only
-    // when the device can create a Filament engine and load the bundled GLB;
-    // otherwise the Canvas renderer below is used.
-    implementation("io.github.sceneview:sceneview:2.3.0")
+
+    // Real-time physically based 3D rendering for Koki. Filament is used
+    // directly through a TextureView so the same renderer works in the main
+    // app and inside the circular floating overlay without a SurfaceView
+    // z-order dependency. The Compose Canvas renderer remains the fallback.
+    implementation("com.google.android.filament:filament-android:1.56.0")
+    implementation("com.google.android.filament:gltfio-android:1.56.0")
 }

@@ -1,30 +1,94 @@
 package com.koki.character
 
+import android.content.Context
+import android.util.AttributeSet
+import android.util.Log
+import android.view.TextureView
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.sceneview.Scene
-import io.github.sceneview.math.Position
-import io.github.sceneview.node.CameraNode
-import io.github.sceneview.node.ModelNode
-import io.github.sceneview.rememberCameraNode
-import io.github.sceneview.rememberEngine
-import io.github.sceneview.rememberModelLoader
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import androidx.compose.ui.viewinterop.AndroidView
+
+private const val AVATAR_TAG = "KokiAvatar"
+
+/**
+ * Hosts the 3D Koki renderer inside Compose.
+ *
+ * The TextureView child is always created through [AndroidView]; until the
+ * first 3D frame arrives the Canvas twin of Koki is shown, and if the GPU path
+ * fails at any point the Canvas renderer takes over permanently for this
+ * process. The floating companion calls the same composable with
+ * [overlay] = true, so both representations share the same character model,
+ * animation clips and state.
+ */
+class Koki3DTextureView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : TextureView(context, attrs) {
+
+    private var renderer: KokiFilamentRenderer? = null
+    var onUnavailable: (() -> Unit)? = null
+    var onFirstFrame: (() -> Unit)? = null
+
+    private var pendingState = KokiCharacterState.IDLE
+    private var pendingIntensity = 1f
+    private var pendingQuality = KokiRenderQuality.BALANCED
+
+    fun setAvatarState(state: KokiCharacterState, intensity: Float, quality: KokiRenderQuality) {
+        pendingState = state
+        pendingIntensity = intensity
+        pendingQuality = quality
+        renderer?.update(state, intensity, quality)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ensureRenderer()
+    }
+
+    private fun ensureRenderer() {
+        if (renderer != null || KokiRenderPolicy.unavailable) return
+        try {
+            val created = KokiFilamentRenderer(
+                context = context,
+                textureView = this,
+                onFirstFrame = { onFirstFrame?.invoke() },
+                onUnavailable = { onUnavailable?.invoke() }
+            )
+            created.update(pendingState, pendingIntensity, pendingQuality)
+            renderer = created
+            // If the surface became available before the renderer attached.
+            val surface = surfaceTexture
+            if (isAvailable && surface != null && width > 0 && height > 0) {
+                created.onSurfaceTextureAvailable(surface, width, height)
+            }
+        } catch (error: Throwable) {
+            Log.e("Koki3D", "Unable to create 3D host view; using Canvas renderer", error)
+            KokiRenderPolicy.unavailable = true
+            onUnavailable?.invoke()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        renderer?.release()
+        renderer = null
+        super.onDetachedFromWindow()
+    }
+}
 
 @Composable
 fun KokiAvatar(
@@ -33,71 +97,53 @@ fun KokiAvatar(
     size: Dp = 96.dp,
     intensity: Float = 1f,
     onTap: (() -> Unit)? = null,
-    prefer3D: Boolean = true
+    prefer3D: Boolean = true,
+    overlay: Boolean = false
 ) {
     val inspection = LocalInspectionMode.current
-    if (!prefer3D || inspection) {
-        KokiCharacter(state, modifier, size, intensity, onTap)
-        return
-    }
-    Koki3DCharacter(state, modifier, size, intensity, onTap)
-}
+    val context = LocalContext.current
+    val systemScale = remember(context) { KokiRenderPolicy.systemMotionScale(context) }
+    val motion = KokiRenderPolicy.effectiveMotion(intensity, systemScale)
 
-@Composable
-private fun Koki3DCharacter(
-    state: KokiCharacterState,
-    modifier: Modifier,
-    size: Dp,
-    intensity: Float,
-    onTap: (() -> Unit)?
-) {
-    val engine = rememberEngine()
-    val modelLoader = rememberModelLoader(engine)
-    val modelInstance by produceState<io.github.sceneview.model.ModelInstance?>(null, modelLoader) {
-        value = runCatching { modelLoader.loadModelInstance("models/koki.glb") }.getOrNull()
-    }
-    val node = remember(modelInstance) {
-        modelInstance?.let {
-            ModelNode(it, autoAnimate = false, scaleToUnits = 1.0f, centerOrigin = Position(0f, 0f, 0f))
-        }
-    }
-    // If the model could not be loaded, fall back to the Canvas renderer.
-    if (modelInstance == null && node == null) {
-        // Give the loader a brief chance before falling back.
-        KokiCharacter(state, modifier, size, intensity, onTap)
-        return
-    }
-    if (node == null) {
-        KokiCharacter(state, modifier, size, intensity, onTap)
+    var use3D by remember { mutableStateOf(prefer3D && !inspection && !KokiRenderPolicy.unavailable) }
+    var ready by remember { mutableStateOf(false) }
+
+    if (!use3D) {
+        KokiCharacter(state, modifier, size, motion, onTap)
         return
     }
 
-    LaunchedEffect(state, node) {
-        node.playingAnimations.keys.toList().forEach { node.stopAnimation(it) }
-        node.playAnimation(state.animationName, speed = intensity.coerceIn(0.1f, 2f), loop = true)
-    }
-
-    val camera = rememberCameraNode(engine)
-    LaunchedEffect(camera) {
-        camera.position = Position(0f, 0.15f, 3.2f)
-        camera.lookAt(Position(0f, 0f, 0f))
-    }
-
-    val scope = remember { CoroutineScope(Dispatchers.Main) }
+    val quality = remember(context, overlay) { KokiRenderPolicy.quality(context, overlay) }
     val tapModifier = if (onTap != null) {
-        Modifier.pointerInput(Unit) {
-            detectTapGestures(onTap = { onTap(); scope.launch { } })
-        }
-    } else Modifier
+        Modifier.pointerInput(onTap) { detectTapGestures(onTap = { onTap() }) }
+    } else {
+        Modifier
+    }
 
-    Box(modifier.then(tapModifier)) {
-        Scene(
-            modifier = Modifier.size(size),
-            engine = engine,
-            modelLoader = modelLoader,
-            isOpaque = false,
-            cameraNode = camera,
-            childNodes = listOf(node)
+    Box(
+        modifier
+            .size(size)
+            .testTag(AVATAR_TAG)
+            .semantics { contentDescription = "Koki companion, ${state.name.lowercase()}" }
+            .then(tapModifier)
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                Koki3DTextureView(ctx).apply {
+                    onUnavailable = { use3D = false }
+                    onFirstFrame = { ready = true }
+                }
+            },
+            update = { view ->
+                view.onUnavailable = { use3D = false }
+                view.onFirstFrame = { ready = true }
+                view.setAvatarState(state, motion, quality)
+            },
+            modifier = Modifier.matchParentSize()
         )
+        // Seamless character while the first 3D frame is being prepared.
+        if (!ready) {
+            KokiCharacter(state, Modifier.matchParentSize(), size, motion, null)
+        }
     }
 }

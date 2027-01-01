@@ -1,35 +1,38 @@
 # Koki
 
-Koki is a native Android companion and reminder app. It lives on your screen as a small floating character, remembers what you need to do, and steps in with gentle reminders when something becomes due.
+Koki is a native Android companion and reminder app. It lives on your screen as a small floating 3D character, remembers what you need to do, and steps in with gentle reminders when something becomes due.
 
 Everything stays on your device: no account, no cloud, no analytics, no ads and no network permission.
 
 ## Download
 
-- **Koki 1.1.0 APK:** https://github.com/ayoistooslick/koki/releases/download/v1.1.0/Koki-1.1.0-Android.apk
-- **Checksum:** https://github.com/ayoistooslick/koki/releases/download/v1.1.0/Koki-1.1.0-Android.apk.sha256
+- **Koki 1.3.0 APK:** https://github.com/ayoistooslick/koki/releases/download/v1.3.0/Koki-1.3.0-Android.apk
+- **Checksum:** https://github.com/ayoistooslick/koki/releases/download/v1.3.0/Koki-1.3.0-Android.apk.sha256
 - Release notes: [CHANGELOG.md](CHANGELOG.md)
 
 Verify the download:
 
 ```
-sha256sum -c Koki-1.1.0-Android.apk.sha256
+sha256sum -c Koki-1.3.0-Android.apk.sha256
 ```
 
 Requirements: Android 8.0 (API 26) or newer. Built for Android 15 (API 35).
 
-> Signing note: v1.1.0 was signed with a temporary debug-type key (CN=Android Debug) and its private key is not recoverable. v1.2.0 introduces a permanent release key stored in GitHub repository secrets (`KOKI_KEYSTORE_BASE64`, `KOKI_KEYSTORE_PASSWORD`, `KOKI_KEY_ALIAS`, `KOKI_KEY_PASSWORD`). Installing v1.2.0 over v1.1.0 will fail with a signature mismatch: uninstall v1.1.0 first. Keep the keystore and passwords backed up securely; losing them prevents updates under the same identity.
+> Signing note: v1.1.0 was signed with a temporary debug-type key (CN=Android Debug) and its private key is not recoverable. Since v1.2.0 releases use a permanent release key stored in GitHub repository secrets (`KOKI_KEYSTORE_BASE64`, `KOKI_KEYSTORE_PASSWORD`, `KOKI_KEY_ALIAS`, `KOKI_KEY_PASSWORD`). Installing over v1.1.0 fails with a signature mismatch: uninstall v1.1.0 first. Keep the keystore and passwords backed up securely; losing them prevents updates under the same identity.
 
 ## Features
 
-- **Liquid Glass interface** with layered translucent panels, animated aurora background, dark and light themes and edge-to-edge layouts.
-- **First-launch permission flow** explaining Notifications, Exact alarms, Display over other apps and optional Usage access, with a live Permission centre in Settings.
+- **Recognizable 3D Koki:** an original leaf-crested creature rendered in real time with Filament from a rigged glTF model. It has skeletal animation, physically based materials and twelve expressions that react to real task state. A Canvas fallback matches the design if a device cannot create the 3D renderer.
+- **Shared character state:** the in-app character and the floating companion use one controller. Overdue tasks make Koki angry, tasks due within ten minutes raise an alert, approaching tasks make Koki curious, and completing a task triggers a celebration.
+- **Stable floating companion:** a circular 1:1 window that starts at a saved edge (Left, Right or Top, with Top placed below the status bar and display cutout). Drag, snap, optional edge tuck with a clear visible handle and tap-to-restore. Position and size persist through rotation, display changes and process recreation.
+- **Complete task panel:** tap the companion for an opaque, readable panel. View overdue and upcoming tasks, add tasks, edit title, notes and due date/time, complete, snooze, delete with confirmation and undo, and jump to the full app.
+- **Independent companion bell:** a sharp bell with its own on/off switch, volume and once/every policy. Simultaneous alerts are consolidated into one ring, cancelled alerts stay silent, and silent mode, Do Not Disturb and Gaming mode suppress the bell.
+- **Refined interface:** opaque standard-material content surfaces and one translucent glass control layer, created by translating current iOS 27 / Liquid Glass principles to native Android. Refined typography, spacing, dark and light palettes, calm static background, reduced-motion support and 48 dp touch targets.
+- **First-launch permission flow:** explains Notifications, Exact alarms, Display over other apps and optional Usage access, with a live Permission centre in Settings.
 - **Complete tasks:** title, notes, editable due date and time, category, recurrence with interval, multiple reminder offsets, custom offsets and per-task snooze length.
 - **Reliable actions:** Done, Snooze, Dismiss, Edit and Delete from the app, task sheet, notifications, floating panel and widget. All actions use one coordinator and one Room source of truth.
-- **Floating companion:** visible On/Off switch in the app, Quick Settings tile, drag with edge snapping, saved position, rotation handling, tap-for-task-panel, reminder reactions and notification fallback when overlay access is missing.
 - **Gaming mode:** hides the companion and sends a five-step notification sequence (due time, +2, +5, +10, +20 minutes). Optional automatic game detection via Usage access.
 - **Reminder reliability:** exact alarms when allowed with inexact fallback, quiet hours deferral, recurring tasks, reboot/timezone/clock recovery, 12-hour WorkManager reconcile and duplicate prevention.
-- **Koki character:** original animated Canvas character with ten states (idle, curious, happy, alert, urgent, sleeping, thinking, sad, greeting, dragging) and adjustable animation intensity.
 - **Supporting features:** home-screen widget with working Done, share-to-Koki, JSON backup export/restore via the system file picker, history with statistics, quiet hours and notification sound preferences.
 
 ## Permissions
@@ -63,39 +66,28 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 
 ## Test
 
-Unit and Robolectric tests (no device needed):
+Unit and Robolectric tests (no device needed), including companion geometry, bell policy and shared character state:
 
 ```
 ./gradlew :app:testDebugUnitTest
 ```
 
-Instrumentation tests (device or emulator required):
+Instrumentation tests on a device or emulator (overlay access must be allowed for the package, see [docs/TESTING.md](docs/TESTING.md)):
 
 ```
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-The instrumentation tests compile with:
+The GitHub Actions workflow `.github/workflows/android.yml` runs unit tests, builds the debug and instrumentation APKs, boots API 34 and API 35 emulators (normal, display-cutout and small-screen configurations), installs the APKs and runs the instrumentation suite. `.github/workflows/release.yml` repeats unit tests, builds the signed release APK, verifies it and installs, launches and smoke-checks it on an emulator before publishing.
 
-```
-./gradlew :app:assembleDebugAndroidTest
-```
+## Privacy
 
-See [docs/TESTING.md](docs/TESTING.md) for the automated coverage list and the manual real-device checklist.
+All tasks, preferences and history stay in the app's private storage. Backup export writes a JSON file only to the location you choose with the system file picker. Koki has no network permission. See [docs/PRIVACY.md](docs/PRIVACY.md).
 
-## Project structure
-
-- `app/` — application module (Compose UI, Room, DataStore, services, widget, backup).
-- `core/character/` — modular Koki character renderer.
-- `docs/` — architecture, character, testing, privacy and licence notes.
-- `.github/workflows/android.yml` — CI: unit tests, debug build, instrumentation test compilation.
-- `.github/workflows/release.yml` — tag-triggered release: tests, release APK build, signature and metadata verification, SHA-256 checksum, APK and checksum attached directly to the GitHub Release.
-
-## Docs
+## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
-- [Character](docs/CHARACTER.md)
-- [Testing and device checklist](docs/TESTING.md)
+- [Character and animation](docs/CHARACTER.md)
+- [Testing](docs/TESTING.md)
 - [Privacy](docs/PRIVACY.md)
-- [Licence](docs/LICENSE.md)
 - [Changelog](CHANGELOG.md)

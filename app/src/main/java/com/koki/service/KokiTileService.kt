@@ -61,11 +61,10 @@ class KokiTileService : TileService() {
             openRoute(route)
             return
         }
-        runBlocking { ep.settings().setFloatingEnabled(!snap.floatingEnabled) }
+        val turningOn = !snap.floatingEnabled
+        runBlocking { ep.settings().setFloatingEnabled(turningOn) }
         ep.companionController().sync()
-        // Optimistic tile update; the service state also triggers a refresh.
         qsTile?.let { tile ->
-            val turningOn = !snap.floatingEnabled
             tile.state = if (turningOn) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             tile.updateTile()
         }

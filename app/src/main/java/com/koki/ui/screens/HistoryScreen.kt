@@ -39,9 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.koki.character.KokiCharacter
 import com.koki.character.KokiAvatar
-import com.koki.character.KokiCharacter
 import com.koki.character.KokiCharacterState
 import com.koki.data.local.STATUS_COMPLETED
 import com.koki.data.local.Task
@@ -186,7 +184,6 @@ private fun HistoryCard(task: Task, onDelete: () -> Unit) {
                 icon = Icons.Rounded.Delete,
                 contentDescription = "Delete from history",
                 tint = p.danger,
-                size = 36.dp,
                 onClick = onDelete
             )
         }

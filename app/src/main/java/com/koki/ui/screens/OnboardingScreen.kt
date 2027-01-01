@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -52,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -64,9 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.koki.character.KokiCharacter
 import com.koki.character.KokiAvatar
-import com.koki.character.KokiCharacter
 import com.koki.character.KokiCharacterState
 import com.koki.ui.components.GlassButton
 import com.koki.ui.components.GlassPanel
@@ -142,7 +142,10 @@ fun OnboardingScreen(onDone: () -> Unit, vm: OnboardingViewModel = hiltViewModel
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = { vm.finish(onDone) }, modifier = Modifier.testTag("onboarding_skip")) {
+                TextButton(
+                    onClick = { vm.finish(onDone) },
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("onboarding_skip")
+                ) {
                     Text("Skip", color = p.inkMuted, style = MaterialTheme.typography.labelLarge)
                 }
             }
@@ -212,24 +215,39 @@ private fun PageHeader(
         if (character != null) {
             Box(
                 Modifier
-                    .size(178.dp)
+                    .size(190.dp)
                     .clip(CircleShape)
-                    .background(p.glassTop.copy(alpha = p.glassTop.alpha * 0.6f))
-                    .border(1.dp, p.glassBorderTop.copy(alpha = 0.5f), CircleShape),
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                p.accent.copy(alpha = if (p.isDark) 0.20f else 0.16f),
+                                p.surface.copy(alpha = 0.9f)
+                            )
+                        )
+                    )
+                    .border(1.dp, p.panelBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                KokiAvatar(state = character, size = 156.dp)
+                KokiAvatar(state = character, size = 166.dp)
             }
         } else if (icon != null) {
             Box(
                 Modifier
                     .size(96.dp)
-                    .clip(RoundedCornerShape(32.dp))
-                    .background(p.glassTop)
-                    .border(1.dp, p.glassBorderTop.copy(alpha = 0.6f), RoundedCornerShape(32.dp)),
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(p.surface)
+                    .border(1.dp, p.panelBorder, RoundedCornerShape(30.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = p.accent, modifier = Modifier.size(42.dp))
+                Box(
+                    Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(p.accentSoft),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = p.accent, modifier = Modifier.size(30.dp))
+                }
             }
         }
         Spacer(Modifier.height(20.dp))

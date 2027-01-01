@@ -91,7 +91,7 @@ fun AboutScreen(nav: NavController) {
                     KokiSectionLabel("Character")
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Koki is an original creature drawn in code with Jetpack Compose Canvas. No third-party characters, franchise assets or paid animation services are used. The renderer lives in its own module and reacts to ten states: idle, curious, happy, alert, urgent, sleeping, thinking, sad, greeting and dragging.",
+                        "Koki is an original creature rendered in real time with the Filament 3D engine from a rigged glTF model generated for this app. The model has physically based materials, skeletal animation and twelve expression clips: idle, curious, happy, greeting, thinking, sleeping, sad, alert, angry, urgent, dragging and completed. A matching Compose Canvas renderer takes over automatically if a device cannot create the 3D renderer. No third-party characters, franchise assets or paid animation services are used.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = p.ink
                     )
@@ -101,7 +101,7 @@ fun AboutScreen(nav: NavController) {
                     KokiSectionLabel("Built with")
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Kotlin, Jetpack Compose, Material 3, Room, DataStore, Hilt, WorkManager and AlarmManager. These open-source libraries are used under their own licenses (Apache 2.0 and BSD).",
+                        "Kotlin, Jetpack Compose, Material 3, Filament (real-time 3D), Room, DataStore, Hilt, WorkManager and AlarmManager. These open-source libraries are used under their own licenses (Apache 2.0 and BSD).",
                         style = MaterialTheme.typography.bodyMedium,
                         color = p.ink
                     )

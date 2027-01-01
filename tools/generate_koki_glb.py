@@ -1,540 +1,832 @@
 #!/usr/bin/env python3
-"""Generate app/.../models/koki.glb: a rigged, animated Koki character."""
-import json, struct, math, os
+"""Generate core/character/src/main/assets/models/koki.glb.
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "core", "character", "src", "main", "assets", "models", "koki.glb")
+Koki is an original round forest creature:
+  * warm cream pear-shaped body with a soft belly patch
+  * two curved signal-lime leaf crest leaves and a bud
+  * large glossy dark eyes with double highlights, brows and a curved mouth
+  * coral cheeks, rounded mitten arms and little feet
+
+The exporter writes one skinned mesh split into per-material PBR primitives
+and twelve looping skeletal animation clips (one per KokiCharacterState).
+Only the Python standard library is used.
+"""
+import json
+import math
+import os
+import struct
+
+OUT = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "..",
+    "core",
+    "character",
+    "src",
+    "main",
+    "assets",
+    "models",
+    "koki.glb",
+)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
-# ---- joint hierarchy (rest pose) ----
-# (name, parent, local translation, base scale)
-JOINTS = [
-    ("root", -1, (0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
-    ("body", 0, (0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
-    ("eyeL", 1, (-0.26, 0.08, 0.52), (1.0, 1.0, 1.0)),
-    ("eyeR", 1, (0.26, 0.08, 0.52), (1.0, 1.0, 1.0)),
-    ("browL", 1, (-0.26, 0.20, 0.56), (1.0, 1.0, 1.0)),
-    ("browR", 1, (0.26, 0.20, 0.56), (1.0, 1.0, 1.0)),
-    ("mouth", 1, (0.0, -0.16, 0.56), (1.0, 1.0, 1.0)),
-    ("cheekL", 1, (-0.34, -0.02, 0.38), (1.0, 1.0, 1.0)),
-    ("cheekR", 1, (0.34, -0.02, 0.38), (1.0, 1.0, 1.0)),
-    ("armL", 1, (-0.62, -0.02, 0.0), (1.0, 1.0, 1.0)),
-    ("armR", 1, (0.62, -0.02, 0.0), (1.0, 1.0, 1.0)),
-    ("footL", 1, (-0.28, -0.62, 0.08), (1.0, 1.0, 1.0)),
-    ("footR", 1, (0.28, -0.62, 0.08), (1.0, 1.0, 1.0)),
-    ("leafL", 1, (-0.14, 0.66, 0.0), (1.0, 1.0, 1.0)),
-    ("leafR", 1, (0.14, 0.66, 0.0), (1.0, 1.0, 1.0)),
+
+# --------------------------------------------------------------------------
+# Colour helpers (glTF baseColorFactor is linear RGB)
+# --------------------------------------------------------------------------
+def lin(hex_color):
+    h = hex_color.lstrip("#")
+    sr, sg, sb = (int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+    def to_linear(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    return (to_linear(sr), to_linear(sg), to_linear(sb))
+
+
+MATERIALS = [
+    {"name": "body", "color": lin("F9E7C9"), "roughness": 0.52, "metallic": 0.0},
+    {"name": "belly", "color": lin("FFF4DF"), "roughness": 0.66, "metallic": 0.0},
+    {"name": "eye", "color": lin("16211F"), "roughness": 0.08, "metallic": 0.0},
+    {"name": "highlight", "color": lin("FFFFFF"), "roughness": 0.1, "metallic": 0.0,
+     "emissive": lin("FFFFFF"), "emissiveStrength": 0.45},
+    {"name": "brow", "color": lin("4B372C"), "roughness": 0.6, "metallic": 0.0},
+    {"name": "mouth", "color": lin("7C463C"), "roughness": 0.45, "metallic": 0.0},
+    {"name": "blush", "color": lin("F29A80"), "roughness": 0.85, "metallic": 0.0},
+    {"name": "leaf", "color": lin("8CDF72"), "roughness": 0.34, "metallic": 0.0},
+    {"name": "feet", "color": lin("E7C18D"), "roughness": 0.58, "metallic": 0.0},
 ]
+MAT = {m["name"]: i for i, m in enumerate(MATERIALS)}
 
-def mat4_identity():
-    return [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
 
-def mat4_translate(t):
-    return [1,0,0,0, 0,1,0,0, 0,0,1,0, t[0],t[1],t[2],1]
+# --------------------------------------------------------------------------
+# Skeleton. Rest pose joints are translations only; the inverse bind matrix
+# is the inverse of the accumulated rest translation.
+# --------------------------------------------------------------------------
+JOINTS = [
+    ("root", -1, (0.0, 0.0, 0.0)),
+    ("body", 0, (0.0, 0.0, 0.0)),
+    ("eyeL", 1, (-0.17, 0.10, 0.41)),
+    ("eyeR", 1, (0.17, 0.10, 0.41)),
+    ("browL", 1, (-0.17, 0.255, 0.42)),
+    ("browR", 1, (0.17, 0.255, 0.42)),
+    ("mouth", 1, (0.0, -0.15, 0.43)),
+    ("mouthOpen", 1, (0.0, -0.15, 0.435)),
+    ("cheekL", 1, (-0.33, -0.03, 0.33)),
+    ("cheekR", 1, (0.33, -0.03, 0.33)),
+    ("armL", 1, (-0.47, 0.04, 0.02)),
+    ("armR", 1, (0.47, 0.04, 0.02)),
+    ("footL", 1, (-0.24, -0.49, 0.08)),
+    ("footR", 1, (0.24, -0.49, 0.08)),
+    ("leafL", 1, (-0.09, 0.46, 0.0)),
+    ("leafR", 1, (0.09, 0.46, 0.0)),
+    ("bud", 1, (0.0, 0.47, 0.0)),
+    ("head", 1, (0.0, 0.0, 0.0)),
+]
+J = {name: i for i, (name, _, _) in enumerate(JOINTS)}
 
-def mat4_mul(a,b):
-    # a,b column-major 4x4 (list 16)
-    r=[0.0]*16
-    for i in range(4):
-        for j in range(4):
-            s=0.0
-            for k in range(4):
-                s += a[i+4*k]*b[k+4*j]
-            r[i+4*j]=s
-    return r
 
-def world_rest(j):
-    # compose transforms up chain
-    m = mat4_identity()
-    chain=[]
-    i=j
-    while i!=-1:
-        chain.append(i); i=JOINTS[i][1]
-    chain.reverse()
-    for idx in chain:
-        m = mat4_mul(m, mat4_translate(JOINTS[idx][2]))
-    return m
+def rest_world(j):
+    x = y = z = 0.0
+    i = j
+    while i != -1:
+        t = JOINTS[i][2]
+        x += t[0]
+        y += t[1]
+        z += t[2]
+        i = JOINTS[i][1]
+    return x, y, z
 
-def inverse(m):
-    # invert rigid transform (rotation identity, only translation)
-    r=[0.0]*16
-    for i in range(16): r[i]=m[i]
-    # translation inverse
-    r[12]=-(m[12]*m[0]+m[13]*m[4]+m[14]*m[8])  # assume ortho; simpler:
-    r[12]=-m[12]; r[13]=-m[13]; r[14]=-m[14]
-    return r
 
-INV_BIND = [inverse(world_rest(i)) for i in range(len(JOINTS))]
+INV_BIND = []
+for i in range(len(JOINTS)):
+    wx, wy, wz = rest_world(i)
+    INV_BIND.append([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -wx, -wy, -wz, 1])
 
-# ---- geometry helpers ----
-verts = []  # list of dicts: pos, nor, col, jnt, wgt
-indices = []
 
-def add_ellipsoid(cx, cy, cz, rx, ry, rz, joint, color, u=14, v=10):
-    global indices
-    base = len(verts)
-    for i in range(v+1):
+# --------------------------------------------------------------------------
+# Geometry accumulation, grouped by material so each material is one
+# primitive with proper PBR parameters.
+# --------------------------------------------------------------------------
+GROUPS = {m: {"pos": [], "nor": [], "jnt": [], "wgt": [], "idx": []} for m in range(len(MATERIALS))}
+
+
+def add_mesh(positions, indices, joint, material):
+    """Append a part. Normals are area-weighted per-vertex averages."""
+    normals = [[0.0, 0.0, 0.0] for _ in positions]
+    for k in range(0, len(indices), 3):
+        a, b, c = indices[k], indices[k + 1], indices[k + 2]
+        pa, pb, pc = positions[a], positions[b], positions[c]
+        ux, uy, uz = pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]
+        vx, vy, vz = pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]
+        nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+        for idx in (a, b, c):
+            normals[idx][0] += nx
+            normals[idx][1] += ny
+            normals[idx][2] += nz
+    g = GROUPS[material]
+    base = len(g["pos"])
+    j = J[joint] if isinstance(joint, str) else joint
+    for (px, py, pz), (nx, ny, nz) in zip(positions, normals):
+        ln = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+        g["pos"].append((px, py, pz))
+        g["nor"].append((nx / ln, ny / ln, nz / ln))
+        g["jnt"].append(j)
+        g["wgt"].append(1.0)
+    g["idx"].extend(base + i for i in indices)
+
+
+def ellipsoid_mesh(cx, cy, cz, rx, ry, rz, u=24, v=16, pear=0.0, rot_z=0.0, rot_x=0.0, rot_y=0.0,
+                   flatten_front=0.0):
+    """Smooth UV ellipsoid with optional pear taper and rotation about its centre."""
+    positions = []
+    rz_c, rx_c = math.radians(rot_z), math.radians(rot_x)
+    ry_c = math.radians(rot_y)
+    for i in range(v + 1):
         phi = math.pi * i / v
-        for j in range(u+1):
-            theta = 2*math.pi * j / u
-            x = math.sin(phi)*math.cos(theta)
-            y = math.cos(phi)
-            z = math.sin(phi)*math.sin(theta)
-            px = cx + x*rx
-            py = cy + y*ry
-            pz = cz + z*rz
-            # normal for ellipsoid
-            nx = x / max(rx,1e-6)
-            ny = y / max(ry,1e-6)
-            nz = z / max(rz,1e-6)
-            ln = math.sqrt(nx*nx+ny*ny+nz*nz) or 1.0
-            verts.append({
-                "pos": (px,py,pz),
-                "nor": (nx/ln, ny/ln, nz/ln),
-                "col": color,
-                "jnt": joint,
-                "wgt": 1.0,
-            })
+        ny = math.cos(phi)
+        ring = math.sin(phi)
+        for k in range(u + 1):
+            theta = 2 * math.pi * k / u
+            nx = ring * math.cos(theta)
+            nz = ring * math.sin(theta)
+            # Pear taper: wider below the equator, slightly narrower on top.
+            swell = 1.0 + pear * (-ny) * 0.14 - pear * ny * 0.06
+            x = nx * rx * swell
+            y = ny * ry
+            z = nz * rz * swell
+            if flatten_front > 0.0 and z > 0.0:
+                z *= 1.0 - flatten_front * (z / rz)
+            # rotate around X
+            if rx_c:
+                c, s = math.cos(rx_c), math.sin(rx_c)
+                y, z = y * c - z * s, y * s + z * c
+            # rotate around Y
+            if ry_c:
+                c, s = math.cos(ry_c), math.sin(ry_c)
+                x, z = x * c + z * s, -x * s + z * c
+            # rotate around Z
+            if rz_c:
+                c, s = math.cos(rz_c), math.sin(rz_c)
+                x, y = x * c - y * s, x * s + y * c
+            positions.append((cx + x, cy + y, cz + z))
+    indices = []
     for i in range(v):
-        for j in range(u):
-            a = base + i*(u+1)+j
-            b = base + (i+1)*(u+1)+j
-            c = base + (i+1)*(u+1)+j+1
-            d = base + i*(u+1)+j+1
-            indices += [a,b,d, b,c,d]
+        for k in range(u):
+            a = i * (u + 1) + k
+            b = (i + 1) * (u + 1) + k
+            c = (i + 1) * (u + 1) + k + 1
+            d = i * (u + 1) + k + 1
+            indices += [a, b, d, b, c, d]
+    return positions, indices
 
-def add_box(cx, cy, cz, sx, sy, sz, joint, color):
-    # simple 8-vertex box
-    hsx,hsy,hsz = sx/2,sy/2,sz/2
-    corners = []
-    for x in (-1,1):
-        for y in (-1,1):
-            for z in (-1,1):
-                corners.append((cx+x*hsx, cy+y*hsy, cz+z*hsz))
-    # 12 triangles
-    faces = [
-        (0,1,2),(1,3,2), # not exact but okay; use standard
-    ]
-    # simpler: generate as 6 faces
-    # We'll just append a small sphere instead to avoid box index complexity
-    add_ellipsoid(cx,cy,cz, sx/2*1.1, sy/2*1.1, sz/2*1.1, joint, color, u=8, v=6)
 
-# ---- build character geometry (rest pose, ~1 unit tall) ----
-BODY = (0.95,0.95,0.9, 0.0,0.05,0.0)  # rx,ry,rz,cx,cy,cz
-add_ellipsoid(0,0.05,0, 0.52,0.48,0.46, 1, (0.97,0.88,0.72))  # body
-add_ellipsoid(0,-0.05,0.12, 0.34,0.26,0.28, 1, (0.98,0.90,0.78))  # belly
-# eyes
-add_ellipsoid(-0.17,0.12,0.42, 0.10,0.12,0.06, 2, (0.12,0.18,0.16))
-add_ellipsoid(0.17,0.12,0.42, 0.10,0.12,0.06, 3, (0.12,0.18,0.16))
-# eye highlights
-add_ellipsoid(-0.15,0.15,0.46, 0.035,0.045,0.025, 2, (1.0,1.0,1.0))
-add_ellipsoid(0.19,0.15,0.46, 0.035,0.045,0.025, 3, (1.0,1.0,1.0))
-# brows
-add_ellipsoid(-0.18,0.26,0.46, 0.11,0.035,0.04, 4, (0.12,0.18,0.16))
-add_ellipsoid(0.18,0.26,0.46, 0.11,0.035,0.04, 5, (0.12,0.18,0.16))
-# mouth
-add_ellipsoid(0.0,-0.12,0.46, 0.16,0.06,0.06, 6, (0.45,0.22,0.18))
-# cheeks
-add_ellipsoid(-0.34,0.0,0.30, 0.07,0.06,0.05, 7, (0.95,0.55,0.50))
-add_ellipsoid(0.34,0.0,0.30, 0.07,0.06,0.05, 8, (0.95,0.55,0.50))
-# arms
-add_ellipsoid(0,0,0, 0.12,0.22,0.12, 9, (0.96,0.86,0.70))  # placeholder at joint; joint moves it
-# Actually place arm geometry relative to joint origin
-# Redo arms as ellipsoids at joint origin
-verts_arm_start = len(verts)
-add_ellipsoid(0,0,0, 0.13,0.24,0.13, 9, (0.96,0.86,0.70))
-add_ellipsoid(0,0,0, 0.13,0.24,0.13, 10, (0.96,0.86,0.70))
-# feet
-add_ellipsoid(0,0,0, 0.16,0.10,0.20, 11, (0.88,0.72,0.52))
-add_ellipsoid(0,0,0, 0.16,0.10,0.20, 12, (0.88,0.72,0.52))
-# leaves
-add_ellipsoid(0,0,0, 0.10,0.26,0.06, 13, (0.55,0.82,0.42))
-add_ellipsoid(0,0,0, 0.10,0.26,0.06, 14, (0.55,0.82,0.42))
-# bud
-add_ellipsoid(0,0,0, 0.05,0.05,0.05, 1, (0.62,0.88,0.42))
+def add_ellipsoid(cx, cy, cz, rx, ry, rz, joint, material, **kw):
+    pos, idx = ellipsoid_mesh(cx, cy, cz, rx, ry, rz, **kw)
+    add_mesh(pos, idx, joint, material)
 
-# ---- animation helpers ----
-def euler_to_quat(rx,ry,rz):
-    # degrees
-    rx=math.radians(rx); ry=math.radians(ry); rz=math.radians(rz)
-    cx=math.cos(rx/2); sx=math.sin(rx/2)
-    cy=math.cos(ry/2); sy=math.sin(ry/2)
-    cz=math.cos(rz/2); sz=math.sin(rz/2)
-    # ZYX? use standard (x,y,z) -> qx,qy,qz,qw
-    qx = sx*cy*cz + cx*sy*sz
-    qy = cx*sy*cz - sx*cy*sz
-    qz = cx*cy*sz + sx*sy*cz
-    qw = cx*cy*cz - sx*sy*sz
-    return (qx,qy,qz,qw)
 
-def sample(clip_name, duration, fps, pose_fn):
-    # returns dict joint-> {'t':[], 'r':[], 's':[]}
-    n = int(duration*fps)+1
-    times = [i/fps for i in range(n)]
-    # ensure last = duration
-    if times[-1] < duration: times.append(duration)
-    data = {j: {'t':[],'r':[],'s':[]} for j in range(len(JOINTS))}
-    for t in times:
-        for j in range(len(JOINTS)):
-            tx,ty,tz, rx,ry,rz, sx,sy,sz = pose_fn(t, j)
-            # local translation = base + offset? We'll treat returned as absolute local
-            base = JOINTS[j][2]
-            data[j]['t'].append((base[0]+tx, base[1]+ty, base[2]+tz))
-            data[j]['r'].append(euler_to_quat(rx,ry,rz))
-            data[j]['s'].append((sx,sy,sz))
-    return times, data
+def leaf_mesh(base, length, width, thickness, tilt_deg, curve, sweep=0.0, rings=14, seg=10):
+    """Closed, curved leaf blade. Grows from base along +Y, tilted outward by
+    tilt_deg around Z, curving forward (+Z) by `curve` and outward by `sweep`."""
+    bx, by, bz = base
+    tilt = math.radians(tilt_deg)
+    positions = []
+    for i in range(rings + 1):
+        t = i / rings
+        # Blade width: narrow base, broad middle, pointed tip.
+        w = width * (math.sin(math.pi * (t ** 0.78)) ** 0.9) + 0.004
+        th = thickness * (0.35 + 0.65 * math.sin(math.pi * min(1.0, t * 1.15))) + 0.002
+        centre_y = length * t
+        centre_z = curve * math.sin(math.pi * t)
+        centre_x = sweep * t * t
+        for k in range(seg):
+            ang = 2 * math.pi * k / seg
+            lx = w * math.cos(ang) + centre_x
+            lz = th * math.sin(ang) + centre_z
+            ly = centre_y
+            # tilt around Z
+            rx_ = lx * math.cos(tilt) - ly * math.sin(tilt)
+            ry_ = lx * math.sin(tilt) + ly * math.cos(tilt)
+            positions.append((bx + rx_, by + ry_, bz + lz))
+    indices = []
+    stride = seg
+    for i in range(rings):
+        for k in range(seg):
+            a = i * stride + k
+            b = i * stride + (k + 1) % seg
+            c = (i + 1) * stride + (k + 1) % seg
+            d = (i + 1) * stride + k
+            indices += [a, b, d, b, c, d]
+    # Base and tip caps.
+    base_idx = len(positions)
+    positions.append((bx, by, bz))
+    for k in range(seg):
+        indices += [base_idx, (k + 1) % seg, k]
+    tip_x = sweep
+    tip_y = length * math.cos(tilt)
+    tip_x = tip_x * math.cos(tilt) - length * math.sin(tilt)
+    tip_z = 0.0
+    tip_idx = len(positions)
+    positions.append((bx + tip_x, by + tip_y, bz + tip_z))
+    last = rings * stride
+    for k in range(seg):
+        indices += [tip_idx, last + k, last + (k + 1) % seg]
+    return positions, indices
 
-# pose functions: return (dx,dy,dz, rx,ry,rz, sx,sy,sz) offsets/rotations/scales
-def idle_pose(t,j):
-    bob = math.sin(t*2*math.pi/2.8)*0.02
-    breath = 1.0 + math.sin(t*2*math.pi/2.8)*0.015
-    sway = math.sin(t*2*math.pi/3.2)*4.0
-    if j==1: # body
-        return (0,bob,0, sway*0.3,0,0, breath,breath*0.98,breath)
-    if j in (2,3): # eyes blink via scale y
-        blink = 1.0
-        phase = t % 4.3
-        if 3.98 <= phase <= 4.20:
-            blink = 0.06
-        return (0,0,0, 0,0,0, 1.0, blink, 1.0)
-    if j in (13,14): # leaves sway
-        return (0,0,0, 0,0, sway*0.6, 1,1,1)
-    if j in (9,10):
-        return (0,0,0, 0,0, math.sin(t*2*math.pi/2.8)*3.0, 1,1,1)
-    return (0,0,0, 0,0,0, 1,1,1)
 
-def curious_pose(t,j):
-    if j==1:
-        return (0,0.01,0, -6, 8, 0, 1,1,1)
-    if j in (2,3):
-        return (0,0,0, 0,0,0, 1,1,1)
-    if j in (13,14):
-        return (0,0,0, 0,0, (6 if j==13 else -6), 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
+def add_leaf(base, length, width, thickness, tilt_deg, curve, sweep, joint):
+    pos, idx = leaf_mesh(base, length, width, thickness, tilt_deg, curve, sweep)
+    add_mesh(pos, idx, joint, MAT["leaf"])
 
-def happy_pose(t,j):
-    bounce = -abs(math.sin(t*2*math.pi/1.8))*0.06
-    if j==1:
-        return (0,bounce,0, 0,0, math.sin(t*2*math.pi/1.8)*3.0, 1.03, 0.97, 1.03)
-    if j in (2,3):
-        # squint
-        return (0,0,0,0,0,0, 1.0, 0.35, 1.0)
-    if j in (9,10):
-        return (0,0,0, 0,0, (math.sin(t*2*math.pi/1.8)*40.0), 1,1,1)
-    if j in (13,14):
-        return (0,0,0, 0,0, math.sin(t*2*math.pi/1.8)*12.0, 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
 
-def greeting_pose(t,j):
-    wave = math.sin(t*2*math.pi/1.6)*35.0
-    if j==1:
-        return (0,0,0, 0,0, 0, 1,1,1)
-    if j==10: # right arm wave
-        return (0,0,0, 0,0, wave, 1,1,1)
-    if j in (2,3):
-        return (0,0,0,0,0,0,1.0,0.4,1.0)
-    if j==6:
-        return (0,0,0,0,0,0, 1.2,1.2,1.0)
-    return (0,0,0,0,0,0,1,1,1)
+def mouth_arc_mesh(centre, half_width, curve, radius):
+    """Smile-shaped tube around the mouth pivot. Rotating the mouth joint 180
+    degrees around Z produces a frown; scaling Y makes a neutral line."""
+    cx, cy, cz = centre
+    segs = 18
+    ring = 10
+    positions = []
+    centres = []
+    for i in range(segs + 1):
+        s = -1.0 + 2.0 * i / segs
+        x = s * half_width
+        y = curve * (s * s) - curve * 0.35
+        centres.append((x, y))
+    for i in range(segs + 1):
+        s = -1.0 + 2.0 * i / segs
+        x, y = centres[i]
+        # tangent
+        if i == 0:
+            tx, ty = centres[1][0] - x, centres[1][1] - y
+        elif i == segs:
+            tx, ty = x - centres[i - 1][0], y - centres[i - 1][1]
+        else:
+            tx, ty = centres[i + 1][0] - centres[i - 1][0], centres[i + 1][1] - centres[i - 1][1]
+        ln = math.hypot(tx, ty) or 1.0
+        tx, ty = tx / ln, ty / ln
+        nx, ny = -ty, tx
+        r = radius * (0.55 + 0.45 * math.sin(math.pi * (i / segs) ** 0.9))
+        for k in range(ring):
+            ang = 2 * math.pi * k / ring
+            ox = nx * r * math.cos(ang)
+            oy = ny * r * math.cos(ang)
+            oz = r * 0.9 * math.sin(ang)
+            positions.append((cx + x + ox, cy + y + oy, cz + oz))
+    indices = []
+    for i in range(segs):
+        for k in range(ring):
+            a = i * ring + k
+            b = i * ring + (k + 1) % ring
+            c = (i + 1) * ring + (k + 1) % ring
+            d = (i + 1) * ring + k
+            indices += [a, b, d, b, c, d]
+    return positions, indices
 
-def thinking_pose(t,j):
-    if j==1:
-        return (0,0,0, 4, 6, 0, 1,1,1)
-    if j in (2,3):
-        return (0,0,0,0,0,0,1,1,1)
-    if j in (4,): # brow up
-        return (0,0,0,0,0,0,1,1,1)
-    if j in (13,14):
-        return (0,0,0, 0,0, -8, 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
 
-def sleep_pose(t,j):
-    breath = 1.0 + math.sin(t*2*math.pi/3.2)*0.03
-    if j==1:
-        return (0,-0.04,0, 6, 0, 0, breath*0.98, breath, breath*0.98)
-    if j in (2,3):
-        return (0,0,0,0,0,0, 1.0, 0.06, 1.0)
-    if j in (13,14):
-        return (0,0,0, 0,0, -12, 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
+# --------------------------------------------------------------------------
+# Build Koki in the rest pose (about 1.15 units tall, facing +Z).
+# --------------------------------------------------------------------------
+# Body: rounded pear.
+add_ellipsoid(0.0, 0.0, 0.0, 0.50, 0.50, 0.44, "body", MAT["body"], u=44, v=30, pear=1.0)
+# Soft raised belly.
+add_ellipsoid(0.0, -0.07, 0.365, 0.31, 0.28, 0.105, "body", MAT["belly"], u=30, v=18)
 
-def sad_pose(t,j):
-    if j==1:
-        return (0,-0.05,0, -4, 0, 0, 0.97,0.97,0.97)
-    if j in (2,3):
-        return (0,0,0,0,0,0, 1.0, 0.7, 1.0)
-    if j in (4,5):
-        return (0,0,0, 0,0,0, 1,1,1)
-    if j in (13,14):
-        return (0,0,0, 0,0, -10, 1,1,1)
-    if j in (9,10):
-        return (0,0,0, 0,0, 0, 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
+# Feet: little rounded pods.
+add_ellipsoid(-0.23, -0.50, 0.10, 0.16, 0.095, 0.21, "footL", MAT["feet"], u=20, v=12)
+add_ellipsoid(0.23, -0.50, 0.10, 0.16, 0.095, 0.21, "footR", MAT["feet"], u=20, v=12)
 
-def alert_pose(t,j):
-    shake = math.sin(t*2*math.pi/1.2)*2.0
-    if j==1:
-        return (shake*0.01, 0.02, 0, 0,0, shake*0.5, 1,1,1)
-    if j in (2,3):
-        return (0,0,0,0,0,0, 1.1, 1.1, 1.0)
-    if j in (4,5):
-        return (0,0,0,0,0,0,1,1,1)
-    if j in (13,14):
-        return (0,0,0, 0,0, 8, 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
+# Arms: shoulder stub plus mitten hand, placed so the shoulder joint is the pivot.
+for side, sx, joint in (("L", -1.0, "armL"), ("R", 1.0, "armR")):
+    add_ellipsoid(sx * 0.50, 0.02, 0.03, 0.115, 0.20, 0.115, joint, MAT["body"],
+                  u=18, v=12, rot_z=sx * -26.0)
+    add_ellipsoid(sx * 0.585, -0.14, 0.05, 0.12, 0.115, 0.12, joint, MAT["body"],
+                  u=18, v=12, rot_z=sx * -20.0)
 
-def angry_pose(t,j):
-    shake = math.sin(t*2*math.pi/0.9)*2.5
-    if j==1:
-        return (shake*0.012, -0.02, 0.04, 8, 0, shake*0.6, 0.95, 1.06, 0.95)
-    if j in (2,3):
-        return (0,0,0,0,0,0, 1.0, 0.55, 1.0)
-    if j in (4,5):
-        return (0,0,0, 0,0,0, 1,1,1)
-    if j in (13,14):
-        return (0,0,0, 0,0, -6, 1,1,1)
-    if j in (9,10):
-        return (0,0,0, 0,0, 0, 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
+# Cheeks: soft coral ovals on the face surface.
+add_ellipsoid(-0.335, -0.035, 0.305, 0.085, 0.062, 0.045, "cheekL", MAT["blush"], u=18, v=12, rot_y=-28)
+add_ellipsoid(0.335, -0.035, 0.305, 0.085, 0.062, 0.045, "cheekR", MAT["blush"], u=18, v=12, rot_y=28)
 
-def urgent_pose(t,j):
-    shake = math.sin(t*2*math.pi/0.7)*3.0
-    bounce = -abs(math.sin(t*2*math.pi/0.9))*0.04
-    if j==1:
-        return (shake*0.015, bounce, 0.02, 6,0, shake*0.8, 0.98, 1.03, 0.98)
-    if j in (2,3):
-        return (0,0,0,0,0,0, 1.12, 1.12, 1.0)
-    if j in (13,14):
-        return (0,0,0, 0,0, 10, 1,1,1)
-    if j in (9,10):
-        return (0,0,0, 0,0, math.sin(t*2*math.pi/0.7)*25.0, 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
+# Eyes: glossy dark beads with double highlights, slightly angled around the face.
+for sx, joint in ((-1.0, "eyeL"), (1.0, "eyeR")):
+    add_ellipsoid(sx * 0.17, 0.105, 0.405, 0.108, 0.138, 0.075, joint, MAT["eye"],
+                  u=28, v=20, rot_y=sx * 14)
+    add_ellipsoid(sx * 0.17 - 0.035, 0.155, 0.472, 0.032, 0.040, 0.020, joint, MAT["highlight"],
+                  u=14, v=10)
+    add_ellipsoid(sx * 0.17 + 0.035, 0.068, 0.470, 0.014, 0.016, 0.010, joint, MAT["highlight"],
+                  u=10, v=8)
 
-def dragging_pose(t,j):
-    if j==1:
-        return (0,0,0, 0,0, math.sin(t*2*math.pi/1.2)*4.0, 1.06, 0.94, 1.0)
-    if j in (2,3):
-        return (0,0,0,0,0,0, 1.0, 1.05, 1.0)
-    if j in (9,10):
-        return (0,0,0, 0,0, math.sin(t*2*math.pi/1.2)*(15 if j==9 else -15), 1,1,1)
-    if j in (11,12):
-        return (0,0,0, math.sin(t*2*math.pi/1.2)*12.0,0,0, 1,1,1)
-    if j in (13,14):
-        return (0,0,0, 0,0, -15, 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
+# Brows: soft rounded dashes above the eyes.
+add_ellipsoid(-0.17, 0.268, 0.40, 0.105, 0.030, 0.032, "browL", MAT["brow"], u=18, v=10, rot_z=-10)
+add_ellipsoid(0.17, 0.268, 0.40, 0.105, 0.030, 0.032, "browR", MAT["brow"], u=18, v=10, rot_z=10)
 
-def completed_pose(t,j):
-    bounce = -abs(math.sin(t*2*math.pi/1.8))*0.08
-    if j==1:
-        return (0,bounce,0, 0,0, math.sin(t*2*math.pi/1.8)*5.0, 1.04, 1.06, 1.04)
-    if j in (2,3):
-        return (0,0,0,0,0,0, 1.0, 0.35, 1.0)
-    if j in (9,10):
-        return (0,0,0, 0,0, (math.sin(t*2*math.pi/1.8)*50.0), 1,1,1)
-    if j in (13,14):
-        return (0,0,0, 0,0, math.sin(t*2*math.pi/1.8)*15.0, 1,1,1)
-    return (0,0,0,0,0,0,1,1,1)
+# Smile + open mouth (hidden at rest by the mouthOpen joint scale).
+mp, mi = mouth_arc_mesh((0.0, -0.15, 0.435), 0.105, 0.070, 0.024)
+add_mesh(mp, mi, "mouth", MAT["mouth"])
+add_ellipsoid(0.0, -0.16, 0.425, 0.078, 0.060, 0.030, "mouthOpen", MAT["mouth"], u=20, v=12)
+
+# Leaf crest: two curved leaves and a small bud.
+add_leaf((-0.085, 0.44, -0.01), 0.32, 0.092, 0.030, 30.0, 0.075, -0.055, "leafL")
+add_leaf((0.085, 0.44, -0.01), 0.32, 0.092, 0.030, -30.0, 0.075, 0.055, "leafR")
+add_ellipsoid(0.0, 0.475, 0.0, 0.038, 0.05, 0.038, "bud", MAT["leaf"], u=14, v=10)
+
+
+# --------------------------------------------------------------------------
+# Animation sampling
+# --------------------------------------------------------------------------
+def quat_from_euler(rx, ry, rz):
+    rx, ry, rz = math.radians(rx), math.radians(ry), math.radians(rz)
+    cx, sx = math.cos(rx / 2), math.sin(rx / 2)
+    cy, sy = math.cos(ry / 2), math.sin(ry / 2)
+    cz, sz = math.cos(rz / 2), math.sin(rz / 2)
+    return (
+        sx * cy * cz + cx * sy * sz,
+        cx * sy * cz - sx * cy * sz,
+        cx * cy * sz + sx * sy * cz,
+        cx * cy * cz - sx * sy * sz,
+    )
+
+
+def P(**kw):
+    """Pose map: joint name -> (dx, dy, dz, rx, ry, rz, sx, sy, sz)."""
+    return kw
+
+
+IDENT = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+
+
+def wave(t, dur, cycles, phase=0.0):
+    return math.sin(2 * math.pi * (t / dur) * cycles + phase)
+
+
+def blink_at(t, dur, blink_times, half=0.075):
+    """1 while open, near 0 during each blink inside a loop."""
+    value = 1.0
+    for bt in blink_times:
+        d = abs(t - bt)
+        d = min(d, dur - d) if dur else d
+        if d < half:
+            edge = min(1.0, d / (half * 0.45))
+            value = min(value, 0.07 + (1.0 - 0.07) * edge)
+    return value
+
+
+def idle_pose(t, dur):
+    b = wave(t, dur, 1)
+    sway = wave(t, dur, 1, 0.7)
+    blink = blink_at(t, dur, (3.75,), 0.09)
+    p = P(
+        body=(0.0, 0.012 * b, 0.0, 0.8 * b, 0.0, 1.1 * sway, 1.0 + 0.012 * b, 1.0 - 0.012 * b, 1.0 + 0.012 * b),
+        eyeL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, blink, 1.0),
+        eyeR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, blink, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.62 + 0.08 * b, 1.0),
+        mouthOpen=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.001, 0.001),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, -3.0 + 2.2 * sway, 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, 3.0 - 2.2 * sway, 1.0, 1.0, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, 3.5 * wave(t, dur, 1, 0.4), 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, -3.5 * wave(t, dur, 1, 0.9), 1.0, 1.0, 1.0),
+        bud=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0 + 0.04 * b, 1.0 + 0.04 * b, 1.0 + 0.04 * b),
+    )
+    return p
+
+
+def curious_pose(t, dur):
+    b = wave(t, dur, 1)
+    blink = blink_at(t, dur, (2.3,), 0.09)
+    p = P(
+        body=(0.0, 0.018, 0.01, 2.0 + 1.0 * b, 11.0, -5.5, 1.0, 1.0, 1.0),
+        eyeL=(0.012, 0.012, 0.0, 0.0, 0.0, 0.0, 1.08, 1.06 * blink, 1.0),
+        eyeR=(0.012, 0.012, 0.0, 0.0, 0.0, 0.0, 1.08, 1.06 * blink, 1.0),
+        browL=(0.0, 0.035, 0.0, 0.0, 0.0, -16.0, 1.0, 1.0, 1.0),
+        browR=(0.0, -0.004, 0.0, 0.0, 0.0, 4.0, 1.0, 1.0, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.72, 0.55, 1.0),
+        mouthOpen=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.55, 0.55, 1.0),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, -16.0 + 3.0 * b, 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, 12.0, 1.0, 1.0, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, 8.0 + 3.0 * b, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, -4.0 - 3.0 * b, 1.0, 1.0, 1.0),
+    )
+    return p
+
+
+def happy_pose(t, dur):
+    b = abs(math.sin(2 * math.pi * (t / dur) * 2))
+    hop = -b * 0.065
+    squeeze = 0.035 * b
+    p = P(
+        body=(0.0, hop, 0.0, 0.0, 0.0, 3.0 * wave(t, dur, 2), 1.0 + squeeze, 1.0 - squeeze, 1.0 + squeeze),
+        eyeL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.06, 0.30, 1.0),
+        eyeR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.06, 0.30, 1.0),
+        browL=(0.0, 0.018, 0.0, 0.0, 0.0, -8.0, 1.0, 1.0, 1.0),
+        browR=(0.0, 0.018, 0.0, 0.0, 0.0, 8.0, 1.0, 1.0, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.05, 0.95, 1.0),
+        mouthOpen=(0.0, 0.004, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, -72.0 + 22.0 * wave(t, dur, 2), 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, 72.0 - 22.0 * wave(t, dur, 2, 0.5), 1.0, 1.0, 1.0),
+        cheekL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0 + 0.08 * b, 1.0 + 0.08 * b, 1.0),
+        cheekR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0 + 0.08 * b, 1.0 + 0.08 * b, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, 9.0 + 6.0 * wave(t, dur, 2, 0.3), 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, -9.0 + 6.0 * wave(t, dur, 2, 0.8), 1.0, 1.0, 1.0),
+        footL=(0.0, 0.0, 0.0, -12.0 * b, 0.0, 0.0, 1.0, 1.0, 1.0),
+        footR=(0.0, 0.0, 0.0, -12.0 * b, 0.0, 0.0, 1.0, 1.0, 1.0),
+        bud=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0 + 0.1 * b, 1.0 + 0.1 * b, 1.0 + 0.1 * b),
+    )
+    return p
+
+
+def greeting_pose(t, dur):
+    w = wave(t, dur, 2)
+    b = wave(t, dur, 1)
+    p = P(
+        body=(0.0, 0.012 * b, 0.0, 0.0, 0.0, 3.0 * b, 1.0, 1.0, 1.0),
+        eyeL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.04, 0.36, 1.0),
+        eyeR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.04, 0.36, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.9, 1.0),
+        mouthOpen=(0.0, 0.004, 0.0, 0.0, 0.0, 0.0, 0.85, 0.85, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, 105.0 + 28.0 * w, 1.0, 1.0, 1.0),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, -8.0, 1.0, 1.0, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, 8.0 + 4.0 * w, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, -8.0 + 4.0 * w, 1.0, 1.0, 1.0),
+    )
+    return p
+
+
+def thinking_pose(t, dur):
+    b = wave(t, dur, 1)
+    blink = blink_at(t, dur, (2.5,), 0.09)
+    p = P(
+        body=(0.0, 0.01, 0.0, 2.0 + 1.0 * b, -9.0, 5.0, 1.0, 1.0, 1.0),
+        eyeL=(0.025, 0.028, 0.0, 0.0, 0.0, 0.0, 1.0, 0.95 * blink, 1.0),
+        eyeR=(0.025, 0.028, 0.0, 0.0, 0.0, 0.0, 1.0, 0.95 * blink, 1.0),
+        browL=(0.0, 0.018, 0.0, 0.0, 0.0, -7.0, 1.0, 1.0, 1.0),
+        browR=(0.0, 0.018, 0.0, 0.0, 0.0, 10.0, 1.0, 1.0, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, -8.0, 0.72, 0.28, 1.0),
+        mouthOpen=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.001, 0.001),
+        armL=(0.0, 0.03, 0.03, 0.0, 0.0, -96.0 + 4.0 * b, 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, 10.0, 1.0, 1.0, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, -7.0 + 3.0 * b, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, 7.0 + 3.0 * b, 1.0, 1.0, 1.0),
+    )
+    return p
+
+
+def sleep_pose(t, dur):
+    b = wave(t, dur, 1)
+    p = P(
+        body=(0.0, -0.055 + 0.008 * b, 0.0, 5.0 + 1.0 * b, 0.0, 2.0, 1.0 + 0.02 * b, 1.0 + 0.025 * b, 1.0 + 0.02 * b),
+        eyeL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.02, 0.06, 1.0),
+        eyeR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.02, 0.06, 1.0),
+        browL=(0.0, -0.012, 0.0, 0.0, 0.0, -6.0, 1.0, 1.0, 1.0),
+        browR=(0.0, -0.012, 0.0, 0.0, 0.0, 6.0, 1.0, 1.0, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.66, 0.34, 1.0),
+        mouthOpen=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.42, 0.35, 1.0),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, 16.0, 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, -16.0, 1.0, 1.0, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, -22.0 + 3.0 * b, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, 22.0 - 3.0 * b, 1.0, 1.0, 1.0),
+        bud=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.96, 0.9, 0.96),
+    )
+    return p
+
+
+def sad_pose(t, dur):
+    b = wave(t, dur, 1)
+    p = P(
+        body=(0.0, -0.04 + 0.006 * b, 0.0, 3.0, 0.0, -3.5 + 1.0 * b, 0.985, 0.975, 0.985),
+        eyeL=(0.0, -0.012, 0.0, 0.0, 0.0, 0.0, 1.0, 0.72, 1.0),
+        eyeR=(0.0, -0.012, 0.0, 0.0, 0.0, 0.0, 1.0, 0.72, 1.0),
+        browL=(0.0, 0.01, 0.0, 0.0, 0.0, 18.0, 1.0, 1.0, 1.0),
+        browR=(0.0, 0.01, 0.0, 0.0, 0.0, -18.0, 1.0, 1.0, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 180.0, 0.9, 0.85, 1.0),
+        mouthOpen=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.001, 0.001),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, 14.0, 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, -14.0, 1.0, 1.0, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, -18.0 + 2.0 * b, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, 18.0 - 2.0 * b, 1.0, 1.0, 1.0),
+        cheekL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.92, 0.92, 1.0),
+        cheekR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.92, 0.92, 1.0),
+    )
+    return p
+
+
+def alert_pose(t, dur):
+    jitter = wave(t, dur, 3)
+    p = P(
+        body=(0.0, 0.045, 0.0, 0.0, 0.0, 1.6 * jitter, 1.0, 1.02, 1.0),
+        eyeL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.16, 1.16, 1.0),
+        eyeR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.16, 1.16, 1.0),
+        browL=(0.0, 0.036, 0.0, 0.0, 0.0, -8.0, 1.0, 1.0, 1.0),
+        browR=(0.0, 0.036, 0.0, 0.0, 0.0, 8.0, 1.0, 1.0, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.95, 0.85, 1.0),
+        mouthOpen=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.52, 0.52, 1.0),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, -44.0 + 6.0 * jitter, 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, 44.0 + 6.0 * jitter, 1.0, 1.0, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, 14.0 + 4.0 * jitter, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, -14.0 + 4.0 * jitter, 1.0, 1.0, 1.0),
+        bud=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.12, 1.12, 1.12),
+    )
+    return p
+
+
+def angry_pose(t, dur):
+    jitter = wave(t, dur, 4)
+    stomp = abs(math.sin(2 * math.pi * (t / dur) * 2))
+    p = P(
+        body=(0.0, -0.012 + 0.006 * stomp, 0.025, 6.0, 0.0, 1.8 * jitter, 0.97, 1.03, 0.97),
+        eyeL=(-0.006, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.68, 1.0),
+        eyeR=(0.006, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.68, 1.0),
+        browL=(0.0, -0.014, 0.0, 0.0, 0.0, -26.0, 1.05, 1.05, 1.0),
+        browR=(0.0, -0.014, 0.0, 0.0, 0.0, 26.0, 1.05, 1.05, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 180.0, 1.05, 0.95, 1.0),
+        mouthOpen=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.001, 0.001),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, 34.0 + 5.0 * jitter, 1.05, 1.05, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, -34.0 + 5.0 * jitter, 1.05, 1.05, 1.0),
+        cheekL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.18, 1.12, 1.0),
+        cheekR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.18, 1.12, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, 12.0 + 4.0 * jitter, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, -12.0 + 4.0 * jitter, 1.0, 1.0, 1.0),
+        footL=(0.0, 0.0, 0.0, -6.0 * stomp, 0.0, 0.0, 1.0, 1.0, 1.0),
+        footR=(0.0, 0.0, 0.0, 6.0 * stomp, 0.0, 0.0, 1.0, 1.0, 1.0),
+        bud=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.08, 1.08, 1.08),
+    )
+    return p
+
+
+def urgent_pose(t, dur):
+    jitter = wave(t, dur, 5)
+    hop = abs(math.sin(2 * math.pi * (t / dur) * 2))
+    p = P(
+        body=(0.0, 0.025 + 0.02 * hop, 0.0, 4.0, 0.0, 2.2 * jitter, 0.99, 1.02, 0.99),
+        eyeL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.22, 1.22, 1.0),
+        eyeR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.22, 1.22, 1.0),
+        browL=(0.0, 0.04, 0.0, 0.0, 0.0, -18.0, 1.0, 1.0, 1.0),
+        browR=(0.0, 0.04, 0.0, 0.0, 0.0, 18.0, 1.0, 1.0, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.9, 1.0),
+        mouthOpen=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.85, 1.05, 1.0),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, -55.0 + 24.0 * jitter, 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, 55.0 + 24.0 * jitter, 1.0, 1.0, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, 16.0 + 6.0 * jitter, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, -16.0 + 6.0 * jitter, 1.0, 1.0, 1.0),
+        footL=(0.0, 0.0, 0.0, -16.0 * hop, 0.0, 0.0, 1.0, 1.0, 1.0),
+        footR=(0.0, 0.0, 0.0, -16.0 * hop, 0.0, 0.0, 1.0, 1.0, 1.0),
+        bud=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.16, 1.16, 1.16),
+    )
+    return p
+
+
+def dragging_pose(t, dur):
+    flail = wave(t, dur, 3)
+    kick = wave(t, dur, 2, 0.5)
+    p = P(
+        body=(0.0, 0.0, 0.0, 0.0, 0.0, 4.0 + 3.0 * flail, 1.06, 0.94, 1.0),
+        eyeL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.12, 1.12, 1.0),
+        eyeR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.12, 1.12, 1.0),
+        browL=(0.0, 0.025, 0.0, 0.0, 0.0, -12.0, 1.0, 1.0, 1.0),
+        browR=(0.0, 0.025, 0.0, 0.0, 0.0, 12.0, 1.0, 1.0, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.9, 0.8, 1.0),
+        mouthOpen=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.62, 1.0),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, -58.0 + 24.0 * flail, 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, 58.0 + 24.0 * flail, 1.0, 1.0, 1.0),
+        footL=(0.0, 0.0, 0.0, -22.0 * kick, 0.0, 0.0, 1.0, 1.0, 1.0),
+        footR=(0.0, 0.0, 0.0, 22.0 * kick, 0.0, 0.0, 1.0, 1.0, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, -12.0 + 6.0 * flail, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, 12.0 + 6.0 * flail, 1.0, 1.0, 1.0),
+    )
+    return p
+
+
+def completed_pose(t, dur):
+    hop = abs(math.sin(2 * math.pi * (t / dur) * 2))
+    swing = wave(t, dur, 2)
+    p = P(
+        body=(0.0, -hop * 0.085, 0.0, 0.0, 0.0, 4.0 * swing, 1.0 + 0.03 * hop, 1.0 - 0.02 * hop, 1.0 + 0.03 * hop),
+        eyeL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.08, 0.28, 1.0),
+        eyeR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.08, 0.28, 1.0),
+        browL=(0.0, 0.02, 0.0, 0.0, 0.0, -10.0, 1.0, 1.0, 1.0),
+        browR=(0.0, 0.02, 0.0, 0.0, 0.0, 10.0, 1.0, 1.0, 1.0),
+        mouth=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.12, 1.0, 1.0),
+        mouthOpen=(0.0, 0.006, 0.0, 0.0, 0.0, 0.0, 1.1, 1.1, 1.0),
+        armL=(0.0, 0.0, 0.0, 0.0, 0.0, -88.0 + 26.0 * swing, 1.0, 1.0, 1.0),
+        armR=(0.0, 0.0, 0.0, 0.0, 0.0, 88.0 + 26.0 * swing, 1.0, 1.0, 1.0),
+        cheekL=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.1, 1.1, 1.0),
+        cheekR=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.1, 1.1, 1.0),
+        leafL=(0.0, 0.0, 0.0, 0.0, 0.0, 12.0 + 8.0 * swing, 1.0, 1.0, 1.0),
+        leafR=(0.0, 0.0, 0.0, 0.0, 0.0, -12.0 + 8.0 * swing, 1.0, 1.0, 1.0),
+        footL=(0.0, 0.0, 0.0, -18.0 * hop, 0.0, 0.0, 1.0, 1.0, 1.0),
+        footR=(0.0, 0.0, 0.0, -18.0 * hop, 0.0, 0.0, 1.0, 1.0, 1.0),
+        bud=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.14, 1.14, 1.14),
+    )
+    return p
+
 
 CLIPS = {
-    "idle": (2.8, 12, idle_pose),
-    "curious": (2.4, 12, curious_pose),
-    "happy": (1.8, 15, happy_pose),
-    "greeting": (1.6, 15, greeting_pose),
-    "thinking": (2.6, 12, thinking_pose),
-    "sleep": (3.2, 10, sleep_pose),
-    "sad": (2.8, 12, sad_pose),
-    "alert": (1.2, 15, alert_pose),
-    "angry": (1.4, 15, angry_pose),
-    "urgent": (0.9, 18, urgent_pose),
-    "dragging": (1.2, 15, dragging_pose),
-    "completed": (1.8, 15, completed_pose),
+    "idle": (4.2, 20, idle_pose),
+    "curious": (3.0, 20, curious_pose),
+    "happy": (1.6, 24, happy_pose),
+    "greeting": (1.8, 24, greeting_pose),
+    "thinking": (3.2, 20, thinking_pose),
+    "sleep": (4.0, 16, sleep_pose),
+    "sad": (3.2, 20, sad_pose),
+    "alert": (1.0, 24, alert_pose),
+    "angry": (1.2, 24, angry_pose),
+    "urgent": (0.9, 24, urgent_pose),
+    "dragging": (1.1, 24, dragging_pose),
+    "completed": (1.8, 24, completed_pose),
 }
 
-# ---- build GLTF ----
-# buffer data accumulators
-bin_chunks = bytearray()
 
-def add_bytes(b):
-    # pad to 4
-    off = len(bin_chunks)
-    bin_chunks.extend(b)
-    while len(bin_chunks) % 4:
-        bin_chunks.append(0)
-    return off, len(b)
+# --------------------------------------------------------------------------
+# GLB writer
+# --------------------------------------------------------------------------
+BIN = bytearray()
+BUFFER_VIEWS = []
+ACCESSORS = []
 
-# We'll create accessors/bufferviews
-buffer_views = []
-accessors = []
 
-def add_bufferview(data_bytes, target=None):
-    off, sz = add_bytes(data_bytes)
-    bv = {"buffer":0, "byteOffset":off, "byteLength":sz}
+def pad4():
+    while len(BIN) % 4:
+        BIN.append(0)
+
+
+def add_view(data, target=None):
+    pad4()
+    offset = len(BIN)
+    BIN.extend(data)
+    view = {"buffer": 0, "byteOffset": offset, "byteLength": len(data)}
     if target is not None:
-        bv["target"]=target
-    buffer_views.append(bv)
-    return len(buffer_views)-1
+        view["target"] = target
+    BUFFER_VIEWS.append(view)
+    return len(BUFFER_VIEWS) - 1
 
-def add_accessor(bv_index, comp_type, count, type_, min_=None, max_=None, byte_offset=0):
-    acc = {"bufferView":bv_index, "byteOffset":byte_offset, "componentType":comp_type,
-           "count":count, "type":type_}
-    if min_ is not None: acc["min"]=min_
-    if max_ is not None: acc["max"]=max_
-    accessors.append(acc)
-    return len(accessors)-1
 
-# geometry buffers
-pos_data = struct.pack("<%df" % (len(verts)*3), *[c for v in verts for c in v["pos"]])
-nor_data = struct.pack("<%df" % (len(verts)*3), *[c for v in verts for c in v["nor"]])
-# fix color packing
-col_flat = []
-for v in verts:
-    col_flat += [v["col"][0], v["col"][1], v["col"][2], 1.0]
-col_data = struct.pack("<%df" % (len(verts)*4), *col_flat)
-jnt_flat = []
-for v in verts:
-    jnt_flat += [v["jnt"],0,0,0]
-jnt_data = struct.pack("<%dB" % (len(verts)*4), *jnt_flat)
-wgt_flat = []
-for v in verts:
-    wgt_flat += [v["wgt"],0.0,0.0,0.0]
-wgt_data = struct.pack("<%df" % (len(verts)*4), *wgt_flat)
-idx_data = struct.pack("<%dH" % len(indices), *indices)
+def add_accessor(view, comp_type, count, type_, min_=None, max_=None):
+    acc = {
+        "bufferView": view,
+        "byteOffset": 0,
+        "componentType": comp_type,
+        "count": count,
+        "type": type_,
+    }
+    if min_ is not None:
+        acc["min"] = min_
+        if max_ is not None:
+            acc["max"] = max_
+    ACCESSORS.append(acc)
+    return len(ACCESSORS) - 1
 
-# min/max positions
-xs=[v["pos"][0] for v in verts]; ys=[v["pos"][1] for v in verts]; zs=[v["pos"][2] for v in verts]
-pos_min=[min(xs),min(ys),min(zs)]; pos_max=[max(xs),max(ys),max(zs)]
 
-pos_bv = add_bufferview(pos_data, 34962)
-nor_bv = add_bufferview(nor_data, 34962)
-col_bv = add_bufferview(col_data, 34962)
-jnt_bv = add_bufferview(jnt_data, 34962)
-wgt_bv = add_bufferview(wgt_data, 34962)
-idx_bv = add_bufferview(idx_data, 34963)
+# Primitives
+PRIMITIVES = []
+all_positions = []
+for mat_index, g in GROUPS.items():
+    if not g["pos"]:
+        continue
+    n = len(g["pos"])
+    pos_flat = [c for p in g["pos"] for c in p]
+    nor_flat = [c for p in g["nor"] for c in p]
+    jnt_flat = []
+    wgt_flat = []
+    for jn, w in zip(g["jnt"], g["wgt"]):
+        jnt_flat += [jn, 0, 0, 0]
+        wgt_flat += [w, 0.0, 0.0, 0.0]
+    pos_data = struct.pack("<%df" % (n * 3), *pos_flat)
+    nor_data = struct.pack("<%df" % (n * 3), *nor_flat)
+    jnt_data = struct.pack("<%dB" % (n * 4), *jnt_flat)
+    wgt_data = struct.pack("<%df" % (n * 4), *wgt_flat)
+    idx_data = struct.pack("<%dH" % len(g["idx"]), *g["idx"])
+    xs = [p[0] for p in g["pos"]]
+    ys = [p[1] for p in g["pos"]]
+    zs = [p[2] for p in g["pos"]]
+    all_positions += g["pos"]
+    pos_acc = add_accessor(
+        add_view(pos_data, 34962), 5126, n, "VEC3",
+        [min(xs), min(ys), min(zs)], [max(xs), max(ys), max(zs)],
+    )
+    nor_acc = add_accessor(add_view(nor_data, 34962), 5126, n, "VEC3")
+    jnt_acc = add_accessor(add_view(jnt_data, 34962), 5121, n, "VEC4")
+    wgt_acc = add_accessor(add_view(wgt_data, 34962), 5126, n, "VEC4")
+    idx_acc = add_accessor(add_view(idx_data, 34963), 5123, len(g["idx"]), "SCALAR")
+    PRIMITIVES.append({
+        "attributes": {
+            "POSITION": pos_acc,
+            "NORMAL": nor_acc,
+            "JOINTS_0": jnt_acc,
+            "WEIGHTS_0": wgt_acc,
+        },
+        "indices": idx_acc,
+        "material": mat_index,
+        "mode": 4,
+    })
 
-pos_acc = add_accessor(pos_bv, 5126, len(verts), "VEC3", pos_min, pos_max)
-nor_acc = add_accessor(nor_bv, 5126, len(verts), "VEC3")
-col_acc = add_accessor(col_bv, 5126, len(verts), "VEC4")
-jnt_acc = add_accessor(jnt_bv, 5121, len(verts), "VEC4")
-wgt_acc = add_accessor(wgt_bv, 5126, len(verts), "VEC4")
-idx_acc = add_accessor(idx_bv, 5123, len(indices), "SCALAR")
-
-# inverse bind matrices buffer
+# Inverse bind matrices
 ibm_flat = []
 for m in INV_BIND:
     ibm_flat += m
-ibm_data = struct.pack("<%df" % (len(JOINTS)*16), *ibm_flat)
-ibm_bv = add_bufferview(ibm_data)
-ibm_acc = add_accessor(ibm_bv, 5126, len(JOINTS), "MAT4")
+ibm_data = struct.pack("<%df" % len(ibm_flat), *ibm_flat)
+ibm_acc = add_accessor(add_view(ibm_data), 5126, len(JOINTS), "MAT4")
 
-# materials
-materials = [{"pbrMetallicRoughness": {"baseColorFactor":[1.0,1.0,1.0,1.0],
-            "metallicFactor":0.05, "roughnessFactor":0.55}, "doubleSided": False}]
+# Materials
+material_defs = []
+for m in MATERIALS:
+    pbr = {
+        "baseColorFactor": [m["color"][0], m["color"][1], m["color"][2], 1.0],
+        "metallicFactor": m["metallic"],
+        "roughnessFactor": m["roughness"],
+    }
+    d = {"name": m["name"], "pbrMetallicRoughness": pbr, "doubleSided": False}
+    if "emissive" in m:
+        e = m["emissive"]
+        d["emissiveFactor"] = [e[0], e[1], e[2]]
+    material_defs.append(d)
 
-# nodes: joints + mesh node
-nodes = []
-# joint nodes first
-joint_node_indices = []
-for i,(name,parent,trans,scale) in enumerate(JOINTS):
-    node = {"name": name, "translation": list(trans), "scale": list(scale)}
+# Nodes: joints first, then the skinned mesh node.
+NODES = []
+for i, (name, parent, trans) in enumerate(JOINTS):
+    node = {"name": name, "translation": list(trans)}
+    # mouthOpen is hidden at rest and opened by animation clips.
+    node["scale"] = [0.001, 0.001, 0.001] if name == "mouthOpen" else [1.0, 1.0, 1.0]
+    NODES.append(node)
+for i, (name, parent, trans) in enumerate(JOINTS):
     if parent >= 0:
-        node["children"] = []  # filled later
-    nodes.append(node)
-    joint_node_indices.append(len(nodes)-1)
+        NODES[parent].setdefault("children", []).append(i)
+mesh_node_index = len(NODES)
+NODES.append({"name": "koki_mesh", "mesh": 0, "skin": 0})
+NODES[0].setdefault("children", []).append(mesh_node_index)
 
-# fix children lists
-for i,(name,parent,trans,scale) in enumerate(JOINTS):
-    if parent >= 0:
-        nodes[joint_node_indices[parent]].setdefault("children", []).append(joint_node_indices[i])
+SKINS = [{
+    "name": "koki_rig",
+    "inverseBindMatrices": ibm_acc,
+    "skeleton": 0,
+    "joints": list(range(len(JOINTS))),
+}]
 
-# mesh node
-mesh_node_index = len(nodes)
-nodes.append({"name":"koki_mesh", "mesh":0, "skin":0})
+MESHES = [{"name": "koki", "primitives": PRIMITIVES}]
 
-# scene root = root joint
-scene_root = joint_node_indices[0]
-# attach mesh node under root
-nodes[scene_root].setdefault("children", []).append(mesh_node_index)
-
-# skin
-skins = [{"inverseBindMatrices": ibm_acc, "skeleton": scene_root,
-          "joints": joint_node_indices}]
-
-# mesh
-meshes = [{"primitives":[{"attributes":{"POSITION":pos_acc,"NORMAL":nor_acc,
-            "COLOR_0":col_acc,"JOINTS_0":jnt_acc,"WEIGHTS_0":wgt_acc},
-            "indices":idx_acc, "material":0}]}]
-
-# animations
-animations = []
-for clip_name,(dur,fps,pose_fn) in CLIPS.items():
-    times, data = sample(clip_name, dur, fps, pose_fn)
-    # time accessor
-    time_bytes = struct.pack("<%df" % len(times), *times)
-    time_bv = add_bufferview(time_bytes)
-    time_acc = add_accessor(time_bv, 5126, len(times), "SCALAR", [times[0]], [times[-1]])
+ANIMATIONS = []
+for clip_name, (dur, fps, pose_fn) in CLIPS.items():
+    n = max(2, int(round(dur * fps)) + 1)
+    times = [dur * i / (n - 1) for i in range(n)]
+    time_acc = add_accessor(
+        add_view(struct.pack("<%df" % n, *times)), 5126, n, "SCALAR", [0.0], [dur]
+    )
     channels = []
     samplers = []
-    for j in range(len(JOINTS)):
-        # translation
-        t_flat = []
-        for frame in data[j]['t']:
-            t_flat += list(frame)
-        t_bytes = struct.pack("<%df" % (len(times)*3), *t_flat)
-        t_bv = add_bufferview(t_bytes)
-        t_acc = add_accessor(t_bv, 5126, len(times), "VEC3")
-        samplers.append({"input":time_acc, "output":t_acc, "interpolation":"LINEAR"})
-        si = len(samplers)-1
-        channels.append({"sampler":si, "target":{"node":joint_node_indices[j], "path":"translation"}})
-        # rotation
-        r_flat = []
-        for frame in data[j]['r']:
-            r_flat += list(frame)
-        r_bytes = struct.pack("<%df" % (len(times)*4), *r_flat)
-        r_bv = add_bufferview(r_bytes)
-        r_acc = add_accessor(r_bv, 5126, len(times), "VEC4")
-        samplers.append({"input":time_acc, "output":r_acc, "interpolation":"LINEAR"})
-        si = len(samplers)-1
-        channels.append({"sampler":si, "target":{"node":joint_node_indices[j], "path":"rotation"}})
-        # scale
-        s_flat = []
-        for frame in data[j]['s']:
-            s_flat += list(frame)
-        s_bytes = struct.pack("<%df" % (len(times)*3), *s_flat)
-        s_bv = add_bufferview(s_bytes)
-        s_acc = add_accessor(s_bv, 5126, len(times), "VEC3")
-        samplers.append({"input":time_acc, "output":s_acc, "interpolation":"LINEAR"})
-        si = len(samplers)-1
-        channels.append({"sampler":si, "target":{"node":joint_node_indices[j], "path":"scale"}})
-    animations.append({"name":clip_name, "channels":channels, "samplers":samplers})
+    for j, (jname, _, base) in enumerate(JOINTS):
+        trans_frames = []
+        rot_frames = []
+        scale_frames = []
+        for t in times:
+            pose = pose_fn(t, dur)
+            vals = pose.get(jname, IDENT)
+            dx, dy, dz, rx, ry, rz, sx, sy, sz = vals
+            trans_frames += [base[0] + dx, base[1] + dy, base[2] + dz]
+            rot_frames += list(quat_from_euler(rx, ry, rz))
+            scale_frames += [sx, sy, sz]
+        t_acc = add_accessor(
+            add_view(struct.pack("<%df" % (n * 3), *trans_frames)), 5126, n, "VEC3"
+        )
+        r_acc = add_accessor(
+            add_view(struct.pack("<%df" % (n * 4), *rot_frames)), 5126, n, "VEC4"
+        )
+        s_acc = add_accessor(
+            add_view(struct.pack("<%df" % (n * 3), *scale_frames)), 5126, n, "VEC3"
+        )
+        for path, acc in (("translation", t_acc), ("rotation", r_acc), ("scale", s_acc)):
+            samplers.append({"input": time_acc, "output": acc, "interpolation": "LINEAR"})
+            channels.append({
+                "sampler": len(samplers) - 1,
+                "target": {"node": j, "path": path},
+            })
+    ANIMATIONS.append({"name": clip_name, "channels": channels, "samplers": samplers})
 
-# gltf json
+pad4()
 gltf = {
-    "asset": {"version":"2.0", "generator":"Koki GLB generator"},
+    "asset": {"version": "2.0", "generator": "Koki GLB generator 1.3.0"},
     "scene": 0,
-    "scenes": [{"nodes":[scene_root]}],
-    "nodes": nodes,
-    "meshes": meshes,
-    "materials": materials,
-    "skins": skins,
-    "animations": animations,
-    "accessors": accessors,
-    "bufferViews": buffer_views,
-    "buffers": [{"byteLength": len(bin_chunks)}],
+    "scenes": [{"name": "Koki", "nodes": [0]}],
+    "nodes": NODES,
+    "meshes": MESHES,
+    "materials": material_defs,
+    "skins": SKINS,
+    "animations": ANIMATIONS,
+    "accessors": ACCESSORS,
+    "bufferViews": BUFFER_VIEWS,
+    "buffers": [{"byteLength": len(BIN)}],
 }
-
-# write glb
-json_str = json.dumps(gltf, separators=(",",":"))
-json_bytes = json_str.encode("utf-8")
-# pad json to 4
+json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
 while len(json_bytes) % 4:
     json_bytes += b" "
-# header
-header = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(json_bytes) + 8 + len(bin_chunks))
-json_chunk_header = struct.pack("<II", len(json_bytes), 0x4E4F534A)
-bin_chunk_header = struct.pack("<II", len(bin_chunks), 0x004E4942)
+total = 12 + 8 + len(json_bytes) + 8 + len(BIN)
 with open(OUT, "wb") as f:
-    f.write(header)
-    f.write(json_chunk_header)
+    f.write(struct.pack("<III", 0x46546C67, 2, total))
+    f.write(struct.pack("<II", len(json_bytes), 0x4E4F534A))
     f.write(json_bytes)
-    f.write(bin_chunk_header)
-    f.write(bin_chunks)
-print("wrote", OUT, "verts", len(verts), "indices", len(indices), "anims", len(animations))
+    f.write(struct.pack("<II", len(BIN), 0x004E4942))
+    f.write(BIN)
+
+ys = [p[1] for p in all_positions]
+print("wrote", os.path.normpath(OUT))
+print("vertices", sum(len(g["pos"]) for g in GROUPS.values()),
+      "triangles", sum(len(g["idx"]) // 3 for g in GROUPS.values()),
+      "primitives", len(PRIMITIVES), "joints", len(JOINTS),
+      "animations", len(ANIMATIONS), "bytes", total,
+      "height", round(max(ys) - min(ys), 3))

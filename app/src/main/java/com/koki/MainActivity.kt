@@ -6,6 +6,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,6 +38,7 @@ import com.koki.ui.screens.PermissionCentreScreen
 import com.koki.ui.screens.SettingsScreen
 import com.koki.ui.screens.TaskDetailScreen
 import com.koki.ui.screens.TaskEditorScreen
+import com.koki.ui.theme.KokiMotion
 import com.koki.ui.theme.KokiTheme
 import com.koki.util.PermissionRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -140,13 +143,22 @@ private fun KokiNavHost(pendingRoute: PendingRoute?, onRouteConsumed: () -> Unit
         if (pendingRoute != null) onRouteConsumed()
     }
 
+    val reducedMotion = KokiMotion.reducedMotion()
     NavHost(
         navController = nav,
         startDestination = "home",
-        enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 14 } },
-        exitTransition = { fadeOut(tween(160)) },
-        popEnterTransition = { fadeIn(tween(200)) },
-        popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 12 } }
+        enterTransition = {
+            fadeIn(tween(KokiMotion.SCREEN_FADE_MS)) +
+                if (reducedMotion) EnterTransition.None
+                else slideInHorizontally(tween(KokiMotion.SCREEN_SLIDE_MS)) { it / 14 }
+        },
+        exitTransition = { fadeOut(tween(KokiMotion.QUICK_MS)) },
+        popEnterTransition = { fadeIn(tween(KokiMotion.SCREEN_FADE_MS)) },
+        popExitTransition = {
+            fadeOut(tween(KokiMotion.QUICK_MS)) +
+                if (reducedMotion) ExitTransition.None
+                else slideOutHorizontally(tween(220)) { it / 12 }
+        }
     ) {
         composable("home") { HomeScreen(nav) }
         composable(

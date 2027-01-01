@@ -1,8 +1,6 @@
 package com.koki.ui.components
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,11 +9,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,7 +41,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.koki.ui.theme.Koki
+import com.koki.ui.theme.KokiMotion
 
+@Composable
+private fun primaryGradient(): Brush {
+    val p = Koki.palette
+    return if (p.isDark) {
+        Brush.horizontalGradient(listOf(p.accentBright, p.accent))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFF2F8B55), Color(0xFF1F6B41)))
+    }
+}
+
+/** Primary action. Solid accent pill with soft glow, bold label, 50 dp tall. */
 @Composable
 fun KokiPrimaryButton(
     text: String,
@@ -57,86 +65,36 @@ fun KokiPrimaryButton(
     val p = Koki.palette
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "primaryScale")
+    val scale by animateFloatAsState(
+        if (pressed && enabled) KokiMotion.PRESS_SCALE else 1f,
+        label = "primaryScale"
+    )
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticEnabled.current
     val shape = RoundedCornerShape(50)
-    val start = if (enabled) p.accentBright else p.inkFaint
-    val end = if (enabled) p.accentSecondary else p.inkFaint.copy(alpha = 0.6f)
     Row(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .shadow(
-                elevation = if (enabled) 16.dp else 0.dp,
+                elevation = if (enabled) 14.dp else 0.dp,
                 shape = shape,
-                ambientColor = p.accent.copy(alpha = 0.55f),
-                spotColor = p.accent.copy(alpha = 0.45f)
+                ambientColor = p.accent.copy(alpha = 0.45f),
+                spotColor = p.accent.copy(alpha = 0.35f)
             )
             .clip(shape)
-            .background(Brush.horizontalGradient(listOf(start, end)))
-            .border(
-                BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent))),
-                shape
+            .background(
+                if (enabled) primaryGradient()
+                else Brush.horizontalGradient(listOf(p.inkFaint.copy(alpha = 0.5f), p.inkFaint.copy(alpha = 0.35f)))
             )
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button
-            ) {
-                if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            }
-            .defaultMinSize(minHeight = 50.dp)
-            .padding(horizontal = 20.dp, vertical = 13.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(
-            text = text,
-            color = p.onAccent,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-fun GlassButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    icon: ImageVector? = null,
-    tint: Color? = null
-) {
-    val p = Koki.palette
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "glassButtonScale")
-    val haptics = LocalHapticFeedback.current
-    val hapticsEnabled = LocalHapticEnabled.current
-    val shape = RoundedCornerShape(50)
-    val contentColor = when {
-        !enabled -> p.inkFaint
-        tint != null -> tint
-        else -> p.ink
-    }
-    Row(
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(p.glassTop, p.glassBottom)))
             .border(
                 BorderStroke(
                     1.dp,
-                    Brush.linearGradient(listOf(p.glassBorderTop, p.glassBorderBottom))
+                    Brush.verticalGradient(
+                        listOf(
+                            if (p.isDark) Color.White.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.30f),
+                            Color.Transparent
+                        )
+                    )
                 ),
                 shape
             )
@@ -149,8 +107,76 @@ fun GlassButton(
                 if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             }
-            .defaultMinSize(minHeight = 44.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .defaultMinSize(minHeight = 50.dp, minWidth = 48.dp)
+            .padding(horizontal = 22.dp, vertical = 13.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val contentColor = if (enabled) p.onAccent else p.ink
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = text,
+            color = contentColor,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** Secondary action. Solid standard material, never glass on content. 48 dp tall. */
+@Composable
+fun GlassButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+    tint: Color? = null
+) {
+    val p = Koki.palette
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed && enabled) KokiMotion.PRESS_SCALE else 1f,
+        label = "buttonScale"
+    )
+    val haptics = LocalHapticFeedback.current
+    val hapticsEnabled = LocalHapticEnabled.current
+    val shape = RoundedCornerShape(50)
+    val contentColor = when {
+        !enabled -> p.inkFaint
+        tint != null -> tint
+        else -> p.ink
+    }
+    Row(
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        if (p.isDark) p.surfaceRaised else Color.White,
+                        if (p.isDark) p.surface else Color(0xFFF4F3ED)
+                    )
+                )
+            )
+            .border(BorderStroke(1.dp, p.fieldBorder), shape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button
+            ) {
+                if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
+            .defaultMinSize(minHeight = 48.dp, minWidth = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -168,7 +194,7 @@ fun GlassButton(
     }
 }
 
-/** Compact pill used in the floating panel and dense task rows. */
+/** Compact pill used in the floating panel and dense task rows. 48 dp touch target. */
 @Composable
 fun KokiMiniButton(
     text: String,
@@ -181,61 +207,70 @@ fun KokiMiniButton(
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticEnabled.current
     val shape = RoundedCornerShape(50)
-    val bg = if (filled) {
-        Brush.horizontalGradient(listOf(p.accentBright, p.accentSecondary))
-    } else {
-        Brush.verticalGradient(listOf(p.glassTop, p.glassBottom))
-    }
+    val bg = if (filled) primaryGradient() else Brush.verticalGradient(listOf(p.fieldFill, p.fieldFill))
     Box(
         modifier = modifier
             .clip(shape)
             .background(bg)
-            .border(
-                1.dp,
-                if (filled) Color.Transparent else p.glassBorderTop.copy(alpha = 0.5f),
-                shape
-            )
+            .border(1.dp, if (filled) Color.Transparent else p.fieldBorder, shape)
             .clickable(enabled = enabled, role = Role.Button) {
                 if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             }
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .defaultMinSize(minHeight = 48.dp, minWidth = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = if (filled) p.onAccent else p.ink,
+            color = if (!enabled) p.inkFaint else if (filled) p.onAccent else p.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
 
+/**
+ * Circular icon control. It belongs to the floating control layer, so it uses
+ * translucent glass with a bright top edge. 48 dp touch target by default.
+ */
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 42.dp,
+    size: Dp = 48.dp,
     tint: Color? = null,
     enabled: Boolean = true
 ) {
     val p = Koki.palette
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, label = "iconScale")
+    val scale by animateFloatAsState(if (pressed && enabled) 0.92f else 1f, label = "iconScale")
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticEnabled.current
     Box(
         modifier = modifier
             .size(size)
             .graphicsLayer { scaleX = scale; scaleY = scale }
+            .shadow(
+                elevation = if (p.isDark) 10.dp else 6.dp,
+                shape = CircleShape,
+                ambientColor = p.glassShadow,
+                spotColor = p.glassShadow
+            )
             .clip(CircleShape)
             .background(Brush.verticalGradient(listOf(p.glassTop, p.glassBottom)))
-            .border(1.dp, p.glassBorderTop.copy(alpha = 0.55f), CircleShape)
+            .border(
+                BorderStroke(
+                    1.dp,
+                    Brush.verticalGradient(listOf(p.glassBorderTop, p.glassBorderBottom))
+                ),
+                CircleShape
+            )
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -252,11 +287,12 @@ fun GlassIconButton(
             icon,
             contentDescription = contentDescription,
             tint = if (enabled) (tint ?: p.ink) else p.inkFaint,
-            modifier = Modifier.size(size * 0.48f)
+            modifier = Modifier.size(size * 0.46f)
         )
     }
 }
 
+/** Selectable filter chip. Selected uses the accent material, 48 dp tall. */
 @Composable
 fun GlassChip(
     text: String,
@@ -270,7 +306,7 @@ fun GlassChip(
     val hapticsEnabled = LocalHapticEnabled.current
     val shape = RoundedCornerShape(50)
     val bg = if (selected) {
-        Brush.horizontalGradient(listOf(p.accent.copy(alpha = 0.30f), p.accentSecondary.copy(alpha = 0.22f)))
+        primaryGradient()
     } else {
         Brush.verticalGradient(listOf(p.fieldFill, p.fieldFill))
     }
@@ -278,23 +314,20 @@ fun GlassChip(
         modifier = modifier
             .clip(shape)
             .background(bg)
-            .border(
-                1.dp,
-                if (selected) p.accent.copy(alpha = 0.75f) else p.fieldBorder,
-                shape
-            )
+            .border(1.dp, if (selected) Color.Transparent else p.fieldBorder, shape)
             .clickable(role = Role.Button) {
                 if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             }
-            .padding(horizontal = 13.dp, vertical = 9.dp),
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leadingIcon != null) {
             Icon(
                 leadingIcon,
                 contentDescription = null,
-                tint = if (selected) p.accent else p.inkMuted,
+                tint = if (selected) p.onAccent else p.inkMuted,
                 modifier = Modifier.size(15.dp)
             )
             Spacer(Modifier.width(6.dp))
@@ -302,7 +335,7 @@ fun GlassChip(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) p.ink else p.inkMuted,
+            color = if (selected) p.onAccent else p.inkMuted,
             maxLines = 1
         )
     }

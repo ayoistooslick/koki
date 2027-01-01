@@ -8,6 +8,7 @@ import com.koki.character.KokiCharacterState
 import com.koki.character.KokiStateController
 import com.koki.data.prefs.SettingsRepository
 import com.koki.data.repository.TaskRepository
+import com.koki.domain.KokiStateCoordinator
 import com.koki.domain.TaskActionCoordinator
 import com.koki.service.CompanionController
 import com.koki.util.PermissionRepository
@@ -27,7 +28,8 @@ class TaskViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val permissions: PermissionRepository,
     private val companion: CompanionController,
-    private val character: KokiStateController
+    private val character: KokiStateController,
+    private val stateCoordinator: KokiStateCoordinator
 ) : ViewModel() {
 
     val characterState = character.state
@@ -47,6 +49,7 @@ class TaskViewModel @Inject constructor(
     fun complete(task: Task) = viewModelScope.launch {
         val recurring = task.recurrence != RECURRENCE_NONE
         if (coordinator.complete(task.id)) {
+            stateCoordinator.pulse(KokiCharacterState.COMPLETED, 1600L)
             _messages.tryEmit(if (recurring) "Done. The next one is scheduled." else "Done. Nice work.")
         } else {
             _messages.tryEmit("That task is already finished.")
@@ -56,6 +59,7 @@ class TaskViewModel @Inject constructor(
     fun snooze(task: Task, minutes: Int) = viewModelScope.launch {
         val target = System.currentTimeMillis() + minutes * 60_000L
         if (coordinator.snooze(task.id, minutes)) {
+            stateCoordinator.pulse(KokiCharacterState.HAPPY, 1000L)
             _messages.tryEmit("Snoozed until ${TimeFormat.time(target)}.")
         } else {
             _messages.tryEmit("That task can no longer be snoozed.")
@@ -84,10 +88,15 @@ class TaskViewModel @Inject constructor(
     fun refresh() {
         permissions.refresh()
         companion.sync()
+        stateCoordinator.refresh()
     }
 
     fun notify(message: String) {
         _messages.tryEmit(message)
+    }
+
+    fun interact() {
+        stateCoordinator.pulse(KokiCharacterState.CURIOUS, 1200L)
     }
 
     fun setCharacterBase(state: KokiCharacterState) = character.setBase(state)

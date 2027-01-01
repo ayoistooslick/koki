@@ -50,6 +50,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
+import com.koki.BuildConfig
 import com.koki.data.local.SNOOZE_OPTIONS
 import com.koki.domain.QuietHours
 import com.koki.ui.components.GlassButton
@@ -89,6 +90,9 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
     val bellPolicy by vm.companionBellPolicy.collectAsState()
     val status by vm.permissionStatus.collectAsState()
     val running by vm.companionRunning.collectAsState()
+    val companionAnchor by vm.companionAnchor.collectAsState()
+    val companionSize by vm.companionSize.collectAsState()
+    val companionTuckAtEdge by vm.companionTuckAtEdge.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
@@ -173,10 +177,47 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                                     trailing = { KokiSwitch(haptic, vm::setHaptic) }
                                 )
                                 GlassDivider(Modifier.padding(vertical = 8.dp))
+                                Spacer(Modifier.height(6.dp))
+                                Text("Start position", style = MaterialTheme.typography.titleSmall, color = p.ink)
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    "Top places Koki below the status bar or display cutout. Edges keep Koki clear of other apps.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = p.inkMuted
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                androidx.compose.foundation.layout.FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    GlassChip("Top", companionAnchor == "top", { vm.setCompanionAnchor("top") })
+                                    GlassChip("Left", companionAnchor == "left", { vm.setCompanionAnchor("left") })
+                                    GlassChip("Right", companionAnchor == "right", { vm.setCompanionAnchor("right") })
+                                    GlassButton("Reset", vm::resetCompanionPosition)
+                                }
+                                GlassDivider(Modifier.padding(vertical = 8.dp))
+                                Spacer(Modifier.height(2.dp))
+                                Text("Companion size", style = MaterialTheme.typography.titleSmall, color = p.ink)
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    "Compact is the least obstructive. Large is easier to see and tap.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = p.inkMuted
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                androidx.compose.foundation.layout.FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    GlassChip("Compact", companionSize == "compact", { vm.setCompanionSize("compact") })
+                                    GlassChip("Standard", companionSize == "standard", { vm.setCompanionSize("standard") })
+                                    GlassChip("Large", companionSize == "large", { vm.setCompanionSize("large") })
+                                }
+                                GlassDivider(Modifier.padding(vertical = 8.dp))
                                 SettingRow(
-                                    title = "Companion position",
-                                    description = "Reset Koki to the default right-edge spot.",
-                                    trailing = { GlassButton("Reset", vm::resetCompanionPosition) }
+                                    title = "Tuck at the edge",
+                                    description = "Drag Koki fully to an edge to tuck it away. Tap the visible edge handle to restore it.",
+                                    trailing = { KokiSwitch(companionTuckAtEdge, vm::setCompanionTuckAtEdge) }
                                 )
                                 GlassDivider(Modifier.padding(vertical = 8.dp))
                                 SettingRow(
@@ -337,7 +378,7 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
 
                         item(key = "footer") {
                             Text(
-                                "Koki 1.1.0 · All data stays on this device.",
+                                "Koki ${BuildConfig.VERSION_NAME} · All data stays on this device.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = p.inkFaint,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)

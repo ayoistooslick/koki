@@ -1,4 +1,4 @@
-name: Android Build
+name: Android Build and Device Tests
 
 on:
   push:
@@ -10,8 +10,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  build-and-unit:
+    name: Build, unit tests and test APKs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,20 +26,141 @@ jobs:
           java-version: 17
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
+
       - name: Build debug APK and instrumentation test APK
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: koki-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload test reports
-        if: failure()
+
+      - name: Upload instrumentation test APK
         uses: actions/upload-artifact@v4
         with:
-          name: koki-test-reports
+          name: koki-androidtest-apk
+          path: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: koki-unit-test-reports
           path: |
             app/build/reports/tests/
             app/build/test-results/
+
+  instrumented:
+    name: Emulator ${{ matrix.name }}
+    needs: build-and-unit
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api34-pixel2
+            api-level: 34
+            profile: pixel_2
+            cutout: none
+            wm-size: ""
+            density: ""
+          - name: api35-pixel6-cutout
+            api-level: 35
+            profile: pixel_6
+            cutout: tall
+            wm-size: ""
+            density: ""
+          - name: api35-small-screen
+            api-level: 35
+            profile: pixel_2
+            cutout: none
+            wm-size: "720x1280"
+            density: "320"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK and instrumentation test APK
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and run instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          CUTOUT: ${{ matrix.cutout }}
+          WM_SIZE: ${{ matrix.wm-size }}
+          DENSITY: ${{ matrix.density }}
+          MATRIX_NAME: ${{ matrix.name }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: default
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -e
+            adb wait-for-device
+            until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+            adb shell input keyevent 82 || true
+            adb shell wm dismiss-keyguard || true
+
+            if [ "$CUTOUT" != "none" ] && [ -n "$CUTOUT" ]; then
+              adb shell cmd overlay enable "com.android.internal.display.cutout.emulation.$CUTOUT" || true
+            fi
+            if [ -n "$WM_SIZE" ]; then adb shell wm size "$WM_SIZE"; fi
+            if [ -n "$DENSITY" ]; then adb shell wm density "$DENSITY"; fi
+            adb shell wm size
+            adb shell wm density
+
+            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell appops set com.koki SYSTEM_ALERT_WINDOW allow || true
+            adb shell appops set com.koki SCHEDULE_EXACT_ALARM allow || true
+            adb shell pm grant com.koki android.permission.POST_NOTIFICATIONS || true
+
+            echo "Smoke launch of the real debug APK:"
+            adb logcat -c
+            adb shell am start -W -n com.koki/.MainActivity
+            sleep 4
+            adb shell pidof com.koki
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
+            adb shell am force-stop com.koki
+            sleep 1
+
+            adb logcat -c
+            set +e
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon
+            RC=$?
+            set -e
+
+            mkdir -p artifacts
+            adb logcat -d > "artifacts/logcat-${MATRIX_NAME}.txt" || true
+            adb shell dumpsys window windows > "artifacts/windows-${MATRIX_NAME}.txt" || true
+            adb shell dumpsys activity > "artifacts/activity-${MATRIX_NAME}.txt" || true
+            exit $RC
+
+      - name: Upload device test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: koki-device-${{ matrix.name }}
+          path: |
+            artifacts/
+            app/build/outputs/androidTest-results/
+            app/build/reports/androidTests/

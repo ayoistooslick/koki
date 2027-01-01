@@ -1,8 +1,10 @@
 package com.koki.di
 
 import com.koki.backup.BackupManager
+import com.koki.character.KokiStateController
 import com.koki.data.prefs.SettingsRepository
 import com.koki.data.repository.TaskRepository
+import com.koki.domain.KokiStateCoordinator
 import com.koki.domain.TaskActionCoordinator
 import com.koki.service.CompanionController
 import com.koki.service.CompanionSignals
@@ -28,4 +30,6 @@ interface ReceiverEntryPoint {
     fun companionSignals(): CompanionSignals
     fun permissionRepository(): PermissionRepository
     fun backupManager(): BackupManager
+    fun kokiStateCoordinator(): KokiStateCoordinator
+    fun kokiStateController(): KokiStateController
 }
