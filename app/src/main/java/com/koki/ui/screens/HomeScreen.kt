@@ -1,5 +1,6 @@
 package com.koki.ui.screens
 
+import com.koki.ui.theme.KokiIcons
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,12 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -437,7 +432,7 @@ private fun HomeTopBar(
             }
         }
         Spacer(Modifier.width(8.dp))
-        GlassIconButton(icon = Icons.Rounded.Settings, contentDescription = "Settings", onClick = onSettings)
+        GlassIconButton(icon = KokiIcons.Settings, contentDescription = "Settings", onClick = onSettings)
     }
 }
 
@@ -509,7 +504,7 @@ private fun BottomDock(onAdd: () -> Unit, onHistory: () -> Unit, modifier: Modif
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            DockPill(icon = Icons.Rounded.Today, label = "Today", selected = true, onClick = {})
+            DockPill(icon = KokiIcons.Today, label = "Today", selected = true, onClick = {})
             Box(
                 modifier = Modifier
                     .size(50.dp)
@@ -524,13 +519,13 @@ private fun BottomDock(onAdd: () -> Unit, onHistory: () -> Unit, modifier: Modif
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Rounded.Add,
+                    KokiIcons.Add,
                     contentDescription = "Add task",
                     tint = p.onAccent,
                     modifier = Modifier.size(25.dp)
                 )
             }
-            DockPill(icon = Icons.Rounded.History, label = "History", selected = false, onClick = onHistory)
+            DockPill(icon = KokiIcons.History, label = "History", selected = false, onClick = onHistory)
         }
     }
 }
@@ -599,7 +594,7 @@ private fun TaskDetailSheet(
                         modifier = Modifier.weight(1f)
                     )
                     GlassIconButton(
-                        icon = Icons.Rounded.Close,
+                        icon = KokiIcons.Close,
                         contentDescription = "Close task details",
                         onClick = onDismiss
                     )
