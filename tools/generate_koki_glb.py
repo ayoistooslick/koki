@@ -43,17 +43,20 @@ def lin(hex_color):
     return (to_linear(sr), to_linear(sg), to_linear(sb))
 
 
+# Flat, saturated colours and a dedicated ink material create a comic-book
+# finish while preserving the existing rig and animation clips.
 MATERIALS = [
-    {"name": "body", "color": lin("F9E7C9"), "roughness": 0.52, "metallic": 0.0},
-    {"name": "belly", "color": lin("FFF4DF"), "roughness": 0.66, "metallic": 0.0},
-    {"name": "eye", "color": lin("16211F"), "roughness": 0.08, "metallic": 0.0},
-    {"name": "highlight", "color": lin("FFFFFF"), "roughness": 0.1, "metallic": 0.0,
-     "emissive": lin("FFFFFF"), "emissiveStrength": 0.45},
-    {"name": "brow", "color": lin("4B372C"), "roughness": 0.6, "metallic": 0.0},
-    {"name": "mouth", "color": lin("7C463C"), "roughness": 0.45, "metallic": 0.0},
-    {"name": "blush", "color": lin("F29A80"), "roughness": 0.85, "metallic": 0.0},
-    {"name": "leaf", "color": lin("8CDF72"), "roughness": 0.34, "metallic": 0.0},
-    {"name": "feet", "color": lin("E7C18D"), "roughness": 0.58, "metallic": 0.0},
+    {"name": "body", "color": lin("FFF0D8"), "roughness": 1.0, "metallic": 0.0},
+    {"name": "belly", "color": lin("FFFAEF"), "roughness": 1.0, "metallic": 0.0},
+    {"name": "eye", "color": lin("202923"), "roughness": 0.72, "metallic": 0.0},
+    {"name": "highlight", "color": lin("FFFFFF"), "roughness": 1.0, "metallic": 0.0,
+     "emissive": lin("FFFFFF"), "emissiveStrength": 0.2},
+    {"name": "brow", "color": lin("25312B"), "roughness": 1.0, "metallic": 0.0},
+    {"name": "mouth", "color": lin("75453D"), "roughness": 1.0, "metallic": 0.0},
+    {"name": "blush", "color": lin("F07F70"), "roughness": 1.0, "metallic": 0.0},
+    {"name": "leaf", "color": lin("9BDE55"), "roughness": 1.0, "metallic": 0.0},
+    {"name": "feet", "color": lin("E6B68C"), "roughness": 1.0, "metallic": 0.0},
+    {"name": "ink", "color": lin("25312B"), "roughness": 1.0, "metallic": 0.0},
 ]
 MAT = {m["name"]: i for i, m in enumerate(MATERIALS)}
 
@@ -110,8 +113,8 @@ for i in range(len(JOINTS)):
 GROUPS = {m: {"pos": [], "nor": [], "jnt": [], "wgt": [], "idx": []} for m in range(len(MATERIALS))}
 
 
-def add_mesh(positions, indices, joint, material):
-    """Append a part. Normals are area-weighted per-vertex averages."""
+def append_mesh_group(group, positions, indices, joint):
+    """Append skinned geometry with area-weighted vertex normals."""
     normals = [[0.0, 0.0, 0.0] for _ in positions]
     for k in range(0, len(indices), 3):
         a, b, c = indices[k], indices[k + 1], indices[k + 2]
@@ -123,16 +126,43 @@ def add_mesh(positions, indices, joint, material):
             normals[idx][0] += nx
             normals[idx][1] += ny
             normals[idx][2] += nz
-    g = GROUPS[material]
-    base = len(g["pos"])
+    base = len(group["pos"])
     j = J[joint] if isinstance(joint, str) else joint
     for (px, py, pz), (nx, ny, nz) in zip(positions, normals):
         ln = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
-        g["pos"].append((px, py, pz))
-        g["nor"].append((nx / ln, ny / ln, nz / ln))
-        g["jnt"].append(j)
-        g["wgt"].append(1.0)
-    g["idx"].extend(base + i for i in indices)
+        group["pos"].append((px, py, pz))
+        group["nor"].append((nx / ln, ny / ln, nz / ln))
+        group["jnt"].append(j)
+        group["wgt"].append(1.0)
+    group["idx"].extend(base + i for i in indices)
+
+
+def add_mesh(positions, indices, joint, material):
+    """Append a part and a slightly expanded, back-face ink shell.
+
+    Reversing the shell winding lets back-face culling expose only its outer
+    silhouette. The outline follows the same joint, so it stays attached during
+    every animation instead of being a static sticker around the character.
+    """
+    append_mesh_group(GROUPS[material], positions, indices, joint)
+    if material == MAT["ink"] or not positions:
+        return
+
+    centre = tuple(
+        sum(point[axis] for point in positions) / len(positions)
+        for axis in range(3)
+    )
+    outline_scale = 1.035
+    outline_positions = [
+        tuple(centre[axis] + (point[axis] - centre[axis]) * outline_scale
+              for axis in range(3))
+        for point in positions
+    ]
+    outline_indices = []
+    for k in range(0, len(indices), 3):
+        a, b, c = indices[k], indices[k + 1], indices[k + 2]
+        outline_indices.extend((a, c, b))
+    append_mesh_group(GROUPS[MAT["ink"]], outline_positions, outline_indices, joint)
 
 
 def ellipsoid_mesh(cx, cy, cz, rx, ry, rz, u=24, v=16, pear=0.0, rot_z=0.0, rot_x=0.0, rot_y=0.0,
