@@ -1,5 +1,6 @@
 package com.koki.ui.screens
 
+import com.koki.ui.theme.KokiIcons
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -24,12 +25,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Alarm
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -133,7 +128,7 @@ fun PermissionCentreScreen(nav: NavController, vm: PermissionViewModel = hiltVie
                 KokiSectionLabel("Access", Modifier.padding(start = 4.dp, top = 4.dp))
 
                 PermissionCard(
-                    icon = Icons.Rounded.Notifications,
+                    icon = KokiIcons.Notifications,
                     title = "Notifications",
                     why = "Koki needs this to show reminders with Done, Snooze and Dismiss actions outside the app.",
                     impact = "Reminders cannot alert you when Koki is closed. The floating companion can still react if overlay access is on.",
@@ -145,7 +140,7 @@ fun PermissionCentreScreen(nav: NavController, vm: PermissionViewModel = hiltVie
                 )
 
                 PermissionCard(
-                    icon = Icons.Rounded.Layers,
+                    icon = KokiIcons.Layers,
                     title = "Display over other apps",
                     why = "Shows the floating companion and its task panel on top of other apps.",
                     impact = "The companion cannot be shown and stays paused. Reminders fall back to notifications.",
@@ -155,7 +150,7 @@ fun PermissionCentreScreen(nav: NavController, vm: PermissionViewModel = hiltVie
                 )
 
                 PermissionCard(
-                    icon = Icons.Rounded.Alarm,
+                    icon = KokiIcons.Alarm,
                     title = "Exact alarms",
                     why = "Lets Koki deliver reminders at the exact minute, even in battery saving mode.",
                     impact = "Reminders use inexact alarms and may arrive a few minutes late. Koki never claims exact delivery in this state.",
@@ -166,7 +161,7 @@ fun PermissionCentreScreen(nav: NavController, vm: PermissionViewModel = hiltVie
                 )
 
                 PermissionCard(
-                    icon = Icons.Rounded.Timer,
+                    icon = KokiIcons.Timer,
                     title = "Usage access (optional)",
                     why = "Lets Koki notice when a game is in front of the companion, so it can hide and use the gaming notification sequence. Koki only reads the current front app while the companion is on screen.",
                     impact = "Automatic game detection stays off. Manual Gaming mode in Settings still works.",
@@ -182,7 +177,7 @@ fun PermissionCentreScreen(nav: NavController, vm: PermissionViewModel = hiltVie
                     contentPadding = PaddingValues(15.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Shield, contentDescription = null, tint = p.accent, modifier = Modifier.size(20.dp))
+                        Icon(KokiIcons.Shield, contentDescription = null, tint = p.accent, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(
                             "Koki never asks for contacts, location, camera, microphone or network access. Status is checked again every time you come back from Android settings.",
