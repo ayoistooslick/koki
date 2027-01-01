@@ -1,5 +1,6 @@
 package com.koki.ui.screens
 
+import com.koki.ui.theme.KokiIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,17 +12,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Alarm
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Snooze
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -97,27 +87,27 @@ fun TaskDetailContent(
 
         GlassPanel(modifier = Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
             DetailRow(
-                icon = Icons.Rounded.Alarm,
+                icon = KokiIcons.Alarm,
                 label = "Due",
                 value = "${TimeFormat.full(task.dueAt, zone = java.time.ZoneId.systemDefault())}\n${TimeFormat.relative(task.dueAt, now)}",
                 valueColor = if (overdue) p.danger else p.ink
             )
             GlassDivider(Modifier.padding(vertical = 10.dp))
             DetailRow(
-                icon = Icons.Rounded.Notifications,
+                icon = KokiIcons.Notifications,
                 label = "Reminders",
                 value = ReminderPlanner.humanOffsets(task.reminderMinutes).joinToString(" · ")
             )
             GlassDivider(Modifier.padding(vertical = 10.dp))
             DetailRow(
-                icon = Icons.Rounded.Snooze,
+                icon = KokiIcons.Snooze,
                 label = "Snooze length",
                 value = TimeFormat.duration(task.snoozeMinutes)
             )
             if (task.snoozedUntil > 0) {
                 GlassDivider(Modifier.padding(vertical = 10.dp))
                 DetailRow(
-                    icon = Icons.Rounded.Timer,
+                    icon = KokiIcons.Timer,
                     label = "Snoozed until",
                     value = TimeFormat.full(task.snoozedUntil)
                 )
@@ -125,7 +115,7 @@ fun TaskDetailContent(
             if (task.recurrence != RECURRENCE_NONE) {
                 GlassDivider(Modifier.padding(vertical = 10.dp))
                 DetailRow(
-                    icon = Icons.Rounded.Repeat,
+                    icon = KokiIcons.Repeat,
                     label = "Repeat",
                     value = RecurrenceCalculator.label(task.recurrence, task.recurrenceInterval)
                 )
@@ -133,18 +123,18 @@ fun TaskDetailContent(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KokiPrimaryButton("Done", onDone, Modifier.weight(1f), icon = Icons.Rounded.Check)
-            GlassButton("Snooze", onSnooze, Modifier.weight(1f), icon = Icons.Rounded.Snooze)
+            KokiPrimaryButton("Done", onDone, Modifier.weight(1f), icon = KokiIcons.Check)
+            GlassButton("Snooze", onSnooze, Modifier.weight(1f), icon = KokiIcons.Snooze)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassButton("Edit", onEdit, Modifier.weight(1f), icon = Icons.Rounded.Edit)
-            GlassButton("Dismiss", onDismiss, Modifier.weight(1f), icon = Icons.Rounded.NotificationsOff)
+            GlassButton("Edit", onEdit, Modifier.weight(1f), icon = KokiIcons.Edit)
+            GlassButton("Dismiss", onDismiss, Modifier.weight(1f), icon = KokiIcons.NotificationsOff)
         }
         GlassButton(
             text = "Delete task",
             onClick = { confirmDelete = true },
             modifier = Modifier.fillMaxWidth(),
-            icon = Icons.Rounded.Delete,
+            icon = KokiIcons.Delete,
             tint = p.danger
         )
     }
@@ -218,7 +208,7 @@ fun SnoozeSheet(task: Task, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
                         )
                     }
                     GlassIconButton(
-                        icon = Icons.Rounded.Close,
+                        icon = KokiIcons.Close,
                         contentDescription = "Close snooze options",
                         onClick = onDismiss,
                         size = 34.dp
@@ -250,7 +240,7 @@ fun SnoozeSheet(task: Task, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
                         "Snooze ${TimeFormat.duration(selected)}",
                         { onPick(selected) },
                         Modifier.weight(1f),
-                        icon = Icons.Rounded.Snooze
+                        icon = KokiIcons.Snooze
                     )
                 }
             }
