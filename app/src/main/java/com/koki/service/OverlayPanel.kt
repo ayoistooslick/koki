@@ -107,11 +107,7 @@ fun KokiOverlayPanel(
     var editingTask by remember { mutableStateOf<Task?>(null) }
 
     val editorOpen = screen == PanelScreen.EDITOR
-    androidx.compose.runtime.SideEffect {
-        android.util.Log.d("KokiOverlay", "panel composed screen=$screen editor=$editorOpen")
-    }
     LaunchedEffect(editorOpen) {
-        android.util.Log.d("KokiOverlay", "editorOpen effect=$editorOpen")
         onEditorChange(editorOpen)
     }
     DisposableEffect(Unit) { onDispose { onEditorChange(false) } }
@@ -264,7 +260,6 @@ fun KokiOverlayPanel(
                             editingTask = null
                             onDeleteCancel()
                             screen = PanelScreen.EDITOR
-                            android.util.Log.d("KokiOverlay", "add clicked, screen set")
                         },
                         icon = Icons.Rounded.Add,
                         modifier = Modifier.weight(1f).testTag("overlay_add_task")
