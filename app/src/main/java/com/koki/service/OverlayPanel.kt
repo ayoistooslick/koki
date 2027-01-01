@@ -1,5 +1,6 @@
 package com.koki.service
 
+import com.koki.ui.theme.KokiIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,17 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Snooze
-import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -150,14 +140,14 @@ fun KokiOverlayPanel(
                     )
                 }
                 PanelIconButton(
-                    icon = Icons.Rounded.KeyboardArrowDown,
+                    icon = KokiIcons.KeyboardArrowDown,
                     contentDescription = "Tuck companion to edge",
                     onClick = onTuck,
                     size = 48.dp
                 )
                 Spacer(Modifier.width(4.dp))
                 PanelIconButton(
-                    icon = Icons.Rounded.Close,
+                    icon = KokiIcons.Close,
                     contentDescription = "Close task panel",
                     onClick = onClose,
                     size = 48.dp
@@ -245,7 +235,7 @@ fun KokiOverlayPanel(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        PanelTextButton(text = "Undo", onClick = onUndoDelete, icon = Icons.Rounded.Undo)
+                        PanelTextButton(text = "Undo", onClick = onUndoDelete, icon = KokiIcons.Undo)
                     }
                 }
 
@@ -261,11 +251,11 @@ fun KokiOverlayPanel(
                             onDeleteCancel()
                             screen = PanelScreen.EDITOR
                         },
-                        icon = Icons.Rounded.Add,
+                        icon = KokiIcons.Add,
                         modifier = Modifier.weight(1f).testTag("overlay_add_task")
                     )
                     PanelIconButton(
-                        icon = Icons.Rounded.OpenInNew,
+                        icon = KokiIcons.OpenInNew,
                         contentDescription = "Open Koki app",
                         onClick = { onOpen(tasks.firstOrNull()?.id) },
                         size = 46.dp
@@ -339,7 +329,7 @@ private fun OverlayTaskRow(
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 PanelAction(
-                    icon = Icons.Rounded.Check,
+                    icon = KokiIcons.Check,
                     label = "Done",
                     contentDescription = "Complete ${task.title}",
                     filled = true,
@@ -347,20 +337,20 @@ private fun OverlayTaskRow(
                     modifier = Modifier.weight(1f)
                 )
                 PanelAction(
-                    icon = Icons.Rounded.Snooze,
+                    icon = KokiIcons.Snooze,
                     label = TimeFormat.duration(task.snoozeMinutes),
                     contentDescription = "Snooze ${task.title} for ${TimeFormat.duration(task.snoozeMinutes)}",
                     onClick = onSnooze,
                     modifier = Modifier.weight(1f)
                 )
                 PanelIconButton(
-                    icon = Icons.Rounded.Edit,
+                    icon = KokiIcons.Edit,
                     contentDescription = "Edit ${task.title}",
                     onClick = onEdit,
                     size = 48.dp
                 )
                 PanelIconButton(
-                    icon = Icons.Rounded.DeleteOutline,
+                    icon = KokiIcons.DeleteOutline,
                     contentDescription = "Delete ${task.title}",
                     onClick = onDeleteAsk,
                     size = 48.dp,
@@ -446,7 +436,7 @@ private fun OverlayTaskEditor(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             PanelIconButton(
-                icon = Icons.Rounded.KeyboardArrowDown,
+                icon = KokiIcons.KeyboardArrowDown,
                 contentDescription = "Previous day",
                 onClick = { dueAt = adjustDays(dueAt, -1, zone) },
                 size = 36.dp
@@ -460,7 +450,7 @@ private fun OverlayTaskEditor(
                 overflow = TextOverflow.Ellipsis
             )
             PanelIconButton(
-                icon = Icons.Rounded.KeyboardArrowUp,
+                icon = KokiIcons.KeyboardArrowUp,
                 contentDescription = "Next day",
                 onClick = { dueAt = adjustDays(dueAt, 1, zone) },
                 size = 36.dp
@@ -510,7 +500,7 @@ private fun OverlayTaskEditor(
                     onSave(title.trim(), notes.trim(), dueAt)
                 },
                 enabled = valid,
-                icon = Icons.Rounded.Check,
+                icon = KokiIcons.Check,
                 modifier = Modifier.weight(1f).testTag("overlay_save_task")
             )
         }
