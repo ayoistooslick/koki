@@ -257,11 +257,13 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
         }
 
         fun startCompose() {
+            Log.d("KokiOverlay", "startCompose before state=${registry.currentState} observers=${registry.observerCount}")
             if (registry.currentState == Lifecycle.State.INITIALIZED) {
                 registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
             }
             registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
             registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            Log.d("KokiOverlay", "startCompose after state=${registry.currentState} observers=${registry.observerCount}")
         }
 
         fun destroy() {
