@@ -128,6 +128,22 @@ class BellPolicyTest {
     }
 
     @Test
+    fun ringingTasksRemainActiveUntilEveryTaskIsCleared() {
+        val arbiter = BellArbiter()
+        arbiter.onDue(11L, urgent = false)
+        arbiter.onDue(12L, urgent = true)
+        arbiter.markPlayed(5_000L)
+
+        // Playback does not acknowledge a reminder. Each task action must
+        // clear its own id, and the final active task stops the alarm.
+        assertThat(arbiter.pendingTaskIds()).containsExactly(11L, 12L).inOrder()
+        assertThat(arbiter.onCleared(11L)).isFalse()
+        assertThat(arbiter.pendingTaskIds()).containsExactly(12L)
+        assertThat(arbiter.onCleared(12L)).isTrue()
+        assertThat(arbiter.pendingCount()).isEqualTo(0)
+    }
+
+    @Test
     fun arbiterTracksUrgentTasks() {
         val arbiter = BellArbiter()
         arbiter.onDue(1L, urgent = false)

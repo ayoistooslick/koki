@@ -9,7 +9,7 @@ The first UI foundation pass is called **Field Notes**.
 - **Paper and ink:** warm, low-glare light surfaces and deep evergreen dark surfaces.
 - **Forest, clay and ochre:** one dependable green action color, with clay and ochre reserved for secondary meaning and status.
 - **Solid materials:** opaque cards, sheets and controls. No Liquid Glass, frosted controls, blur, translucent navigation layers or decorative gradients.
-- **Character with restraint:** Koki is the expressive element. The surrounding UI should be quieter so the character and the task remain easy to read.
+- **Character with restraint:** Koki is the expressive element. The surrounding UI should be quieter so the character and the task remain easy to read. When a task becomes due, the character deliberately breaks that calm with a strong alert animation.
 - **Useful density:** the home screen surfaces a short day summary, the next task and the active task list. Detail and configuration live on their own screens.
 
 ## Color tokens

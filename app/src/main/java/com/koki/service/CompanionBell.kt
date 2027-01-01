@@ -7,11 +7,11 @@ import android.media.SoundPool
 import com.koki.R
 
 /**
- * Plays the optional Koki bell through SoundPool. The bell is short and
- * sharp; volume comes from the companion bell setting and is further limited
- * by the device notification stream. Silent, vibrate and Do Not Disturb
- * states suppress the sound. The first request that arrives while the sound
- * is still loading is remembered and played as soon as loading finishes.
+ * Plays Koki's short alarm bell through SoundPool. The bundled sample is
+ * played once; the service bounds the alert window to about five seconds and
+ * task actions can stop it earlier. Volume follows the alarm stream and the
+ * companion volume setting; silent mode and Do Not Disturb suppress it.
+ * A request received while the sample is loading is queued for playback.
  */
 class CompanionBell(private val context: Context) {
 
@@ -35,7 +35,7 @@ class CompanionBell(private val context: Context) {
     fun prepare() {
         if (soundPool != null) return
         val attrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+            .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(attrs).build()
@@ -88,7 +88,7 @@ class CompanionBell(private val context: Context) {
         if (notificationManager.currentInterruptionFilter !=
             android.app.NotificationManager.INTERRUPTION_FILTER_ALL
         ) return false
-        val streamVolume = audioManager.getStreamVolume(AudioManager.STREAM_NOTIFICATION)
+        val streamVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
         if (streamVolume <= 0) return false
         return true
     }
