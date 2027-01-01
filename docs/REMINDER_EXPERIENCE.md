@@ -2,9 +2,9 @@
 
 ## Alarm sound
 
-The floating companion's bell is a bundled audio resource, not a network asset. It uses Android's alarm audio usage and alarm-volume stream. When the companion is enabled and visible, one due task starts the bell after a short consolidation window. The bell loops while one or more due task IDs remain active.
+The floating companion's bell is a bundled audio resource, not a network asset. It uses Android's alarm audio usage and alarm-volume stream. When the companion is enabled and visible, one due task starts a short alarm ring after a brief consolidation window. The sample plays once and the service caps the ring window at about five seconds; completing, snoozing, dismissing or deleting the last active due task can stop it sooner. The floating character's visible alert animation is the successful reminder acknowledgement.
 
-The shared task action coordinator emits a clear event after completion, snooze, dismissal or deletion. The companion tracks all due IDs, so clearing one task cannot silence an alarm while another due task remains. A suppressed attempt (silent mode, Do Not Disturb, gaming mode or disabled companion bell) clears the temporary batch so a later reminder slot can try again.
+The shared task action coordinator emits a clear event after completion, snooze, dismissal or deletion. The companion tracks all due IDs during the ring window, so clearing one task cannot silence an alarm while another due task remains. A suppressed attempt (silent mode, Do Not Disturb, gaming mode or disabled companion bell) clears the temporary batch so a later reminder slot can try again.
 
 The normal task notification remains the fallback when the companion is not running or notification access is unavailable. The current looping bell is specifically owned by the floating companion service; this round does not claim that a looping alarm can survive force-stop or a killed service. Android OEM background restrictions and physical audio routing still require device testing.
 
@@ -28,7 +28,7 @@ The shared 3D and Canvas character renderers consume the same state and pose spe
 
 ## Remaining device verification
 
-- Listen to the full bundled bell on a physical device and verify the loop boundary is not abrupt.
+- Listen to the bundled bell on a physical device and verify its duration is close to five seconds.
 - Verify alarm-volume controls, silent/vibrate modes and Do Not Disturb on several Android versions.
 - Verify that completing, snoozing, dismissing or deleting the last active due task stops the sound promptly.
 - Verify that clearing one of multiple due tasks does not stop the sound for the others.
