@@ -196,7 +196,9 @@ class KokiCompanionInstrumentedTest {
         titleField.text = "Overlay task"
         Thread.sleep(300)
         val save = waitRes("overlay_save_task")
-        assertNotNull("Overlay editor must have Save", save)
+        if (save == null) {
+            throw AssertionError("Overlay editor must have Save. UI:\n" + uiSummary())
+        }
         save!!.click()
         assertNotNull("Created task should be listed in the panel", waitText("Overlay task"))
 
