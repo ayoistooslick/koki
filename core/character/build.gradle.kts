@@ -4,6 +4,22 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Koki's skinned GLB is generated from the checked-in, standard-library-only
+// Python source. Regenerate it when that source changes so local and CI APKs
+// always contain the same comic-ink model.
+val generateKokiCharacterModel by tasks.registering(Exec::class) {
+    val generator = rootProject.file("tools/generate_koki_glb.py")
+    val model = layout.projectDirectory.file("src/main/assets/models/koki.glb")
+    inputs.file(generator)
+    outputs.file(model)
+    val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    commandLine(python, generator.absolutePath)
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(generateKokiCharacterModel)
+}
+
 android {
     namespace = "com.koki.character"
     compileSdk = 35
