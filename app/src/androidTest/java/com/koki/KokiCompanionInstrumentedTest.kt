@@ -195,6 +195,9 @@ class KokiCompanionInstrumentedTest {
         Thread.sleep(300)
         titleField.text = "Overlay task"
         Thread.sleep(300)
+        // Dismiss the IME so the panel window (and its Save button) is reachable.
+        device.pressBack()
+        Thread.sleep(500)
         val save = waitRes("overlay_save_task")
         if (save == null) {
             throw AssertionError("Overlay editor must have Save. UI:\n" + uiSummary())
@@ -212,6 +215,8 @@ class KokiCompanionInstrumentedTest {
         Thread.sleep(300)
         editField.text = "Overlay edited"
         Thread.sleep(300)
+        device.pressBack()
+        Thread.sleep(500)
         waitRes("overlay_save_task")!!.click()
         assertNotNull("Edited task title should be visible", waitText("Overlay edited"))
 
