@@ -262,7 +262,7 @@ fun KokiOverlayPanel(
                         text = "Add task",
                         onClick = {
                             editingTask = null
-                            confirmDeleteId = null
+                            onDeleteCancel()
                             screen = PanelScreen.EDITOR
                             android.util.Log.d("KokiOverlay", "add clicked, screen set")
                         },
