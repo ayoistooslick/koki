@@ -206,11 +206,16 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
             if (destroyed) return@launch
             val snap = runCatching { settings.snapshot() }.getOrElse { SettingsSnapshot() }
             applySnapshot(snap)
-            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            // Compose installs its per-window Recomposer when the overlay views
+            // attach and only resumes its frame clock on lifecycle events that
+            // arrive AFTER attach. Keep the service at CREATED while the views
+            // attach, then move to STARTED/RESUMED so recomposition and
+            // animations run for the whole life of the overlay.
             createCharacterWindow()
             if (destroyed) return@launch
             createPanelWindowIfNeeded()
+            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
             controller.markRunning(true)
             observe()
         }
@@ -639,7 +644,6 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                             onTuck = { tuckCompanion() },
                             onClose = { showPanel(false) },
                             onEditorChange = { editable ->
-                                Log.d(TAG, "Panel editor open=$editable")
                                 editingPanel = editable
                                 applyPanelFocus(editable)
                             }
