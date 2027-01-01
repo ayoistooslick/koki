@@ -153,10 +153,11 @@ fun KokiAvatar(
             // character's face clear while giving the 3D model the same inked
             // alert language as the Canvas fallback.
             Canvas(Modifier.matchParentSize()) {
-                val centre = Offset(size.width / 2f, size.height / 2f)
+                val canvasSize = this.size
+                val centre = Offset(canvasSize.width / 2f, canvasSize.height / 2f)
                 val urgent = state != KokiCharacterState.ALERT
-                val inner = size.minDimension * 0.425f
-                val outer = size.minDimension * if (urgent) 0.49f else 0.47f
+                val inner = canvasSize.minDimension * 0.425f
+                val outer = canvasSize.minDimension * if (urgent) 0.49f else 0.47f
                 val count = if (urgent) 10 else 8
                 for (index in 0 until count) {
                     val angle = index * (2f * Math.PI.toFloat() / count) - Math.PI.toFloat() / 2f
@@ -172,7 +173,7 @@ fun KokiAvatar(
                         color = Color(0xFF25312B),
                         start = start,
                         end = end,
-                        strokeWidth = size.minDimension * if (urgent) 0.026f else 0.021f,
+                        strokeWidth = canvasSize.minDimension * if (urgent) 0.026f else 0.021f,
                         cap = StrokeCap.Round
                     )
                 }
