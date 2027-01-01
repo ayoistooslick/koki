@@ -28,20 +28,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
 /**
- * Koki visual system.
+ * Koki's visual language: warm paper, dark ink, forest green and quiet clay.
  *
- * Design direction adapted from the current iOS 27 / Liquid Glass language and
- * translated to native Android:
- *  - content gets calm, opaque standard materials with clear hierarchy;
- *  - controls, navigation and the floating dock use one translucent glass
- *    layer above the content (never glass on top of glass in content);
- *  - typography uses the platform font with strong weight contrast, tight
- *    display tracking and generous body line height, and never thin weights;
- *  - depth comes from concentric radii, hairline borders, soft shadows and a
- *    single accent color (Koki lime) instead of generic rainbow gradients;
- *  - motion is purposeful and disabled or reduced when the system animation
- *    scale is zero;
- *  - every interactive control keeps at least a 48 dp touch target.
+ * Keep the palette semantic. Components should ask for a role (accent, danger,
+ * surface, muted ink), not invent their own one-off colors.
  */
 @Immutable
 data class KokiPalette(
@@ -58,18 +48,11 @@ data class KokiPalette(
     val danger: Color,
     val warning: Color,
     val onAccent: Color,
-    val glassTop: Color,
-    val glassBottom: Color,
-    val glassBorderTop: Color,
-    val glassBorderBottom: Color,
-    val sheen: Color,
-    val glassShadow: Color,
     val fieldFill: Color,
     val fieldBorder: Color,
     val blobA: Color,
     val blobB: Color,
     val blobC: Color,
-    // Opaque content surfaces (standard materials).
     val surface: Color,
     val surfaceRaised: Color,
     val surfaceSunken: Color,
@@ -81,70 +64,58 @@ data class KokiPalette(
 
 val DarkKokiPalette = KokiPalette(
     isDark = true,
-    background = Color(0xFF090B0A),
-    backgroundAlt = Color(0xFF111513),
-    ink = Color(0xFFF3F6F1),
-    inkMuted = Color(0xFFA2ADA4),
-    inkFaint = Color(0xFF6D7971),
-    accent = Color(0xFFB9F26B),
-    accentBright = Color(0xFFD8FF9B),
-    accentSecondary = Color(0xFF5FE3C8),
-    accentWarm = Color(0xFFFFB27A),
-    danger = Color(0xFFFF7E76),
-    warning = Color(0xFFFFC46B),
-    onAccent = Color(0xFF081207),
-    glassTop = Color(0x2EFFFFFF),
-    glassBottom = Color(0x0DFFFFFF),
-    glassBorderTop = Color(0x66FFFFFF),
-    glassBorderBottom = Color(0x14FFFFFF),
-    sheen = Color(0x1FFFFFFF),
-    glassShadow = Color(0x99000000),
-    fieldFill = Color(0xFF181E1B),
-    fieldBorder = Color(0x1FFFFFFF),
-    blobA = Color(0xFF39C9A0),
-    blobB = Color(0xFF7FDC68),
-    blobC = Color(0xFF2A5A48),
-    surface = Color(0xFF121714),
-    surfaceRaised = Color(0xFF1A211D),
-    surfaceSunken = Color(0xFF0D110F),
-    separator = Color(0x16FFFFFF),
-    panelSurface = Color(0xFF121714),
-    panelBorder = Color(0x24FFFFFF),
-    accentSoft = Color(0x24B9F26B)
+    background = Color(0xFF151B17),
+    backgroundAlt = Color(0xFF1B241D),
+    ink = Color(0xFFF2F0E7),
+    inkMuted = Color(0xFFB3BAAF),
+    inkFaint = Color(0xFF858E83),
+    accent = Color(0xFFAFC39E),
+    accentBright = Color(0xFFC5D5B2),
+    accentSecondary = Color(0xFFD18A68),
+    accentWarm = Color(0xFFE3B765),
+    danger = Color(0xFFFF8D7B),
+    warning = Color(0xFFE7BF6A),
+    onAccent = Color(0xFF182018),
+    fieldFill = Color(0xFF242D26),
+    fieldBorder = Color(0x35F2F0E7),
+    blobA = Color(0xFF35483A),
+    blobB = Color(0xFF29392E),
+    blobC = Color(0xFF222B24),
+    surface = Color(0xFF202820),
+    surfaceRaised = Color(0xFF29332B),
+    surfaceSunken = Color(0xFF121712),
+    separator = Color(0x26F2F0E7),
+    panelSurface = Color(0xFF1E261F),
+    panelBorder = Color(0x2DF2F0E7),
+    accentSoft = Color(0x2AAFC39E)
 )
 
 val LightKokiPalette = KokiPalette(
     isDark = false,
-    background = Color(0xFFF1F0EA),
-    backgroundAlt = Color(0xFFFBFAF6),
-    ink = Color(0xFF101612),
-    inkMuted = Color(0xFF5C675F),
-    inkFaint = Color(0xFF8B958E),
-    accent = Color(0xFF2F8B55),
-    accentBright = Color(0xFF4EAA6E),
-    accentSecondary = Color(0xFF0E9189),
-    accentWarm = Color(0xFFD8733F),
-    danger = Color(0xFFC43E38),
-    warning = Color(0xFF9C6411),
+    background = Color(0xFFF4F1E8),
+    backgroundAlt = Color(0xFFECE8DE),
+    ink = Color(0xFF202821),
+    inkMuted = Color(0xFF626C63),
+    inkFaint = Color(0xFF899289),
+    accent = Color(0xFF456A4F),
+    accentBright = Color(0xFF5B8060),
+    accentSecondary = Color(0xFFB86B4D),
+    accentWarm = Color(0xFFC18D3A),
+    danger = Color(0xFFB44E43),
+    warning = Color(0xFF8D641E),
     onAccent = Color(0xFFFFFFFF),
-    glassTop = Color(0xC2FFFFFF),
-    glassBottom = Color(0x8CFFFFFF),
-    glassBorderTop = Color(0xFFFFFFFF),
-    glassBorderBottom = Color(0x80FFFFFF),
-    sheen = Color(0x80FFFFFF),
-    glassShadow = Color(0x33404A42),
-    fieldFill = Color(0xFFFFFFFF),
-    fieldBorder = Color(0x1F101612),
-    blobA = Color(0xFFA9DFC6),
-    blobB = Color(0xFFD7EBB8),
-    blobC = Color(0xFFE9E3D2),
-    surface = Color(0xFFFFFFFF),
-    surfaceRaised = Color(0xFFFFFFFF),
-    surfaceSunken = Color(0xFFE8E7E0),
-    separator = Color(0x14101612),
-    panelSurface = Color(0xFFFBFAF6),
-    panelBorder = Color(0x1F101612),
-    accentSoft = Color(0x1F2F8B55)
+    fieldFill = Color(0xFFFFFDF8),
+    fieldBorder = Color(0x24202821),
+    blobA = Color(0xFFD8E0D0),
+    blobB = Color(0xFFE8DFCA),
+    blobC = Color(0xFFE8D9CD),
+    surface = Color(0xFFFFFEFA),
+    surfaceRaised = Color(0xFFFFFDF8),
+    surfaceSunken = Color(0xFFEAE7DE),
+    separator = Color(0x1F202821),
+    panelSurface = Color(0xFFFEFCF6),
+    panelBorder = Color(0x1F202821),
+    accentSoft = Color(0x1F456A4F)
 )
 
 val LocalKokiPalette = staticCompositionLocalOf { DarkKokiPalette }
@@ -154,7 +125,7 @@ object Koki {
         @Composable get() = LocalKokiPalette.current
 }
 
-/** Spacing scale (4 pt grid, larger steps for sections). */
+/** Four-point spacing rhythm, with larger steps reserved for sections. */
 object KokiSpacing {
     val xxs: Dp = 2.dp
     val xs: Dp = 4.dp
@@ -166,30 +137,34 @@ object KokiSpacing {
     val hero: Dp = 32.dp
 }
 
-/** Concentric corner radii: inner elements always sit a step below their container. */
+/** Functional controls are compact; larger containers get progressively softer corners. */
 object KokiShapes {
-    val chip: Dp = 999.dp
-    val button: Dp = 999.dp
-    val field: Dp = 16.dp
-    val row: Dp = 18.dp
-    val card: Dp = 24.dp
-    val panel: Dp = 28.dp
-    val sheet: Dp = 32.dp
+    val chip: Dp = 12.dp
+    val button: Dp = 14.dp
+    val field: Dp = 14.dp
+    val row: Dp = 16.dp
+    val card: Dp = 20.dp
+    val panel: Dp = 24.dp
+    val sheet: Dp = 28.dp
 }
 
-/** Motion tokens; call sites honour [reducedMotion]. */
+/** Short, restrained transitions. Every call site can opt out for reduced motion. */
 object KokiMotion {
-    const val SCREEN_FADE_MS = 220
-    const val SCREEN_SLIDE_MS = 280
-    const val QUICK_MS = 160
-    const val PRESS_SCALE = 0.975f
+    const val SCREEN_FADE_MS = 180
+    const val SCREEN_SLIDE_MS = 220
+    const val QUICK_MS = 140
+    const val PRESS_SCALE = 0.985f
 
     @Composable
     fun reducedMotion(): Boolean {
         val context = LocalContext.current
         return remember(context) {
             try {
-                Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+                Settings.Global.getFloat(
+                    context.contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f
+                ) == 0f
             } catch (_: Exception) {
                 false
             }
@@ -197,72 +172,82 @@ object KokiMotion {
     }
 }
 
-private val KokiFont = FontFamily.SansSerif
+/*
+ * A typographic pairing rather than a decorative typeface everywhere:
+ * serif display headings give the app a calm editorial voice; native sans-serif
+ * stays crisp in controls, task rows and dense settings copy.
+ */
+private val KokiDisplay = FontFamily.Serif
+private val KokiText = FontFamily.SansSerif
 
 val KokiTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.Bold, fontSize = 40.sp,
-        lineHeight = 44.sp, letterSpacing = (-1.4).sp
+        fontFamily = KokiDisplay, fontWeight = FontWeight.Bold, fontSize = 40.sp,
+        lineHeight = 46.sp, letterSpacing = (-0.5).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.Bold, fontSize = 34.sp,
-        lineHeight = 39.sp, letterSpacing = (-1.0).sp
+        fontFamily = KokiDisplay, fontWeight = FontWeight.Bold, fontSize = 33.sp,
+        lineHeight = 39.sp, letterSpacing = (-0.35).sp
+    ),
+    displaySmall = TextStyle(
+        fontFamily = KokiDisplay, fontWeight = FontWeight.Bold, fontSize = 29.sp,
+        lineHeight = 35.sp, letterSpacing = (-0.2).sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.Bold, fontSize = 29.sp,
-        lineHeight = 34.sp, letterSpacing = (-0.6).sp
+        fontFamily = KokiDisplay, fontWeight = FontWeight.Bold, fontSize = 27.sp,
+        lineHeight = 33.sp, letterSpacing = (-0.2).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.Bold, fontSize = 25.sp,
-        lineHeight = 30.sp, letterSpacing = (-0.4).sp
+        fontFamily = KokiText, fontWeight = FontWeight.Bold, fontSize = 23.sp,
+        lineHeight = 29.sp, letterSpacing = (-0.25).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 21.sp,
-        lineHeight = 26.sp, letterSpacing = (-0.2).sp
+        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 20.sp,
+        lineHeight = 26.sp, letterSpacing = 0.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 19.sp,
-        lineHeight = 24.sp, letterSpacing = (-0.1).sp
+        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 18.sp,
+        lineHeight = 24.sp, letterSpacing = 0.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
-        lineHeight = 21.sp, letterSpacing = 0.sp
+        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+        lineHeight = 22.sp, letterSpacing = 0.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-        lineHeight = 19.sp, letterSpacing = 0.05.sp
+        fontFamily = KokiText, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+        lineHeight = 20.sp, letterSpacing = 0.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.Normal, fontSize = 16.sp,
-        lineHeight = 23.sp, letterSpacing = 0.05.sp
+        fontFamily = KokiText, fontWeight = FontWeight.Normal, fontSize = 16.sp,
+        lineHeight = 24.sp, letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.Normal, fontSize = 14.sp,
-        lineHeight = 20.sp, letterSpacing = 0.1.sp
+        fontFamily = KokiText, fontWeight = FontWeight.Normal, fontSize = 14.sp,
+        lineHeight = 20.sp, letterSpacing = 0.05.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.Normal, fontSize = 12.5.sp,
-        lineHeight = 17.sp, letterSpacing = 0.15.sp
+        fontFamily = KokiText, fontWeight = FontWeight.Normal, fontSize = 13.sp,
+        lineHeight = 18.sp, letterSpacing = 0.05.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-        lineHeight = 17.sp, letterSpacing = 0.2.sp
+        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+        lineHeight = 20.sp, letterSpacing = 0.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp,
-        lineHeight = 15.sp, letterSpacing = 0.6.sp
+        fontFamily = KokiText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
+        lineHeight = 16.sp, letterSpacing = 0.25.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = KokiFont, fontWeight = FontWeight.Medium, fontSize = 10.5.sp,
-        lineHeight = 14.sp, letterSpacing = 0.7.sp
+        fontFamily = KokiText, fontWeight = FontWeight.Medium, fontSize = 11.sp,
+        lineHeight = 15.sp, letterSpacing = 0.3.sp
     )
 )
 
 private fun Context.findActivity(): Activity? {
-    var ctx = this
-    while (ctx is ContextWrapper) {
-        if (ctx is Activity) return ctx
-        ctx = ctx.baseContext
+    var context = this
+    while (context is ContextWrapper) {
+        if (context is Activity) return context
+        context = context.baseContext
     }
     return null
 }
@@ -277,10 +262,10 @@ fun KokiTheme(
         darkColorScheme(
             primary = palette.accent,
             onPrimary = palette.onAccent,
-            primaryContainer = Color(0xFF23351F),
+            primaryContainer = Color(0xFF344334),
             onPrimaryContainer = palette.ink,
             secondary = palette.accentSecondary,
-            onSecondary = palette.onAccent,
+            onSecondary = Color(0xFF24140E),
             tertiary = palette.accentWarm,
             background = palette.background,
             onBackground = palette.ink,
@@ -291,12 +276,12 @@ fun KokiTheme(
             outline = palette.fieldBorder,
             outlineVariant = palette.separator,
             error = palette.danger,
-            onError = Color(0xFF2A0505),
+            onError = Color(0xFF2B0805),
             surfaceContainerLowest = palette.surfaceSunken,
             surfaceContainerLow = palette.surface,
             surfaceContainer = palette.surface,
             surfaceContainerHigh = palette.surfaceRaised,
-            surfaceContainerHighest = Color(0xFF202823),
+            surfaceContainerHighest = Color(0xFF344036),
             inverseSurface = palette.ink,
             inverseOnSurface = palette.background
         )
@@ -304,8 +289,8 @@ fun KokiTheme(
         lightColorScheme(
             primary = palette.accent,
             onPrimary = palette.onAccent,
-            primaryContainer = Color(0xFFD7F2E0),
-            onPrimaryContainer = palette.ink,
+            primaryContainer = Color(0xFFE1E9DE),
+            onPrimaryContainer = Color(0xFF203323),
             secondary = palette.accentSecondary,
             onSecondary = Color.White,
             tertiary = palette.accentWarm,
@@ -320,12 +305,12 @@ fun KokiTheme(
             error = palette.danger,
             onError = Color.White,
             surfaceContainerLowest = Color.White,
-            surfaceContainerLow = Color(0xFFFCFCF9),
-            surfaceContainer = Color(0xFFF7F6F1),
-            surfaceContainerHigh = Color(0xFFF1F0EA),
-            surfaceContainerHighest = Color(0xFFE7E5DD),
+            surfaceContainerLow = palette.backgroundAlt,
+            surfaceContainer = palette.surface,
+            surfaceContainerHigh = Color(0xFFF0EDE4),
+            surfaceContainerHighest = palette.surfaceSunken,
             inverseSurface = palette.ink,
-            inverseOnSurface = palette.backgroundAlt
+            inverseOnSurface = palette.background
         )
     }
 

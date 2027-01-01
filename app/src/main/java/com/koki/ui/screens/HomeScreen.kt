@@ -52,8 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -71,7 +69,7 @@ import com.koki.character.KokiAvatar
 import com.koki.character.KokiCharacterState
 import com.koki.data.local.Task
 import com.koki.ui.components.GlassIconButton
-import com.koki.ui.components.GlassPanel
+import com.koki.ui.components.KokiPanel
 import com.koki.ui.components.KokiBackground
 import com.koki.ui.components.KokiMark
 import com.koki.ui.components.KokiMiniButton
@@ -126,6 +124,9 @@ fun HomeScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
     val overdue = tasks.filter { it.dueAt < now }
     val today = tasks.filter { it.dueAt >= now && sameLocalDay(it.dueAt, now) }
     val upcoming = tasks.filter { it.dueAt >= now && !sameLocalDay(it.dueAt, now) }
+    val completedToday = history.count {
+        it.status == "COMPLETED" && sameLocalDay(it.completedAt, now)
+    }
     val nextTask = tasks.minByOrNull { it.dueAt }
     // One shared character state for the app and the floating companion. It is
     // derived from the real task list by KokiStateCoordinator, so both always
@@ -167,6 +168,9 @@ fun HomeScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         item(key = "greeting") { GreetingHeader(now) }
+                        item(key = "day-overview") {
+                            DayOverview(open = tasks.size, done = completedToday, overdue = overdue.size)
+                        }
                         if (!permissions.coreComplete) {
                             item(key = "permission-banner") {
                                 PermissionBanner(
@@ -251,17 +255,14 @@ fun HomeScreen(nav: NavController, vm: TaskViewModel = hiltViewModel()) {
                 BottomDock(
                     onAdd = { nav.navigate("editor") },
                     onHistory = { nav.navigate("history") },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(bottom = 14.dp)
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
                 SnackbarHost(
                     hostState = snackbar,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = 98.dp, start = 16.dp, end = 16.dp)
+                        .padding(bottom = 82.dp, start = 16.dp, end = 16.dp)
                 )
             }
         }
@@ -306,6 +307,59 @@ private fun sameLocalDay(a: Long, b: Long, zone: ZoneId = ZoneId.systemDefault()
     Instant.ofEpochMilli(a).atZone(zone).toLocalDate() == Instant.ofEpochMilli(b).atZone(zone).toLocalDate()
 
 @Composable
+private fun DayOverview(open: Int, done: Int, overdue: Int) {
+    val p = Koki.palette
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OverviewMetric(
+            modifier = Modifier.weight(1f),
+            label = "OPEN",
+            value = open.toString(),
+            valueColor = p.ink
+        )
+        OverviewMetric(
+            modifier = Modifier.weight(1f),
+            label = "DONE TODAY",
+            value = done.toString(),
+            valueColor = p.accent
+        )
+        OverviewMetric(
+            modifier = Modifier.weight(1f),
+            label = "OVERDUE",
+            value = overdue.toString(),
+            valueColor = if (overdue > 0) p.danger else p.ink
+        )
+    }
+}
+
+@Composable
+private fun OverviewMetric(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    valueColor: Color
+) {
+    KokiPanel(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        Text(
+            value,
+            color = valueColor,
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            label,
+            color = Koki.palette.inkMuted,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
 private fun GreetingHeader(now: Long) {
     val p = Koki.palette
     val hour = remember(now / 60_000) {
@@ -317,7 +371,7 @@ private fun GreetingHeader(now: Long) {
         in 18..22 -> "Good evening"
         else -> "Hello, night owl"
     }
-    Column(Modifier.padding(top = 8.dp, bottom = 2.dp)) {
+    Column(Modifier.padding(top = 14.dp, bottom = 4.dp)) {
         Text(greeting, style = MaterialTheme.typography.displayMedium, color = p.ink)
         Spacer(Modifier.height(3.dp))
         Text(TimeFormat.longDate(now), style = MaterialTheme.typography.bodyMedium, color = p.inkMuted)
@@ -350,7 +404,7 @@ private fun HomeTopBar(
                 letterSpacing = 4.sp,
                 fontWeight = FontWeight.Bold
             )
-            Text("Companion for big days", style = MaterialTheme.typography.labelSmall, color = p.inkMuted)
+            Text("A little help with the day", style = MaterialTheme.typography.labelSmall, color = p.inkMuted)
         }
         val dot = when {
             gaming -> p.warning
@@ -364,13 +418,12 @@ private fun HomeTopBar(
             floatingEnabled -> "On"
             else -> "Off"
         }
-        GlassPanel(
+        KokiPanel(
             modifier = Modifier,
             shape = RoundedCornerShape(50),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             onClick = onCompanionClick,
             onClickLabel = "Toggle floating companion",
-            glass = true
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.defaultMinSize(minHeight = 32.dp)) {
                 Box(
@@ -400,7 +453,7 @@ private fun HeroPanel(
 ) {
     val p = Koki.palette
     val isOverdue = nextTask != null && nextTask.dueAt < now
-    GlassPanel(
+    KokiPanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(KokiShapes.panel),
         tint = p.accent,
@@ -442,33 +495,40 @@ private fun HeroPanel(
 @Composable
 private fun BottomDock(onAdd: () -> Unit, onHistory: () -> Unit, modifier: Modifier = Modifier) {
     val p = Koki.palette
-    GlassPanel(
-        modifier = modifier,
-        shape = RoundedCornerShape(50),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-        glass = true
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(p.surface)
+            .border(width = 1.dp, color = p.separator)
+            .navigationBarsPadding()
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             DockPill(icon = Icons.Rounded.Today, label = "Today", selected = true, onClick = {})
             Box(
                 modifier = Modifier
-                    .size(54.dp)
-                    .shadow(
-                        14.dp,
-                        CircleShape,
-                        ambientColor = p.accent.copy(alpha = 0.55f),
-                        spotColor = p.accent.copy(alpha = 0.45f)
+                    .size(50.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(p.accent)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = "Add task",
+                        onClick = onAdd
                     )
-                    .clip(CircleShape)
-                    .background(
-                        if (p.isDark) Brush.linearGradient(listOf(p.accentBright, p.accent))
-                        else Brush.linearGradient(listOf(Color(0xFF2F8B55), Color(0xFF1F6B41)))
-                    )
-                    .clickable(role = Role.Button, onClickLabel = "Add task", onClick = onAdd)
                     .then(Modifier.testTag("add_task")),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add task", tint = p.onAccent, modifier = Modifier.size(26.dp))
+                Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = "Add task",
+                    tint = p.onAccent,
+                    modifier = Modifier.size(25.dp)
+                )
             }
             DockPill(icon = Icons.Rounded.History, label = "History", selected = false, onClick = onHistory)
         }
@@ -526,7 +586,7 @@ private fun TaskDetailSheet(
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
         ) {
-            GlassPanel(modifier = Modifier.fillMaxWidth(), tint = p.accent, shape = RoundedCornerShape(KokiShapes.sheet)) {
+            KokiPanel(modifier = Modifier.fillMaxWidth(), tint = p.accent, shape = RoundedCornerShape(KokiShapes.sheet)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KokiMark(size = 32.dp)
                     Spacer(Modifier.width(10.dp))

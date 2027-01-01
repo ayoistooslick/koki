@@ -36,7 +36,7 @@ import com.koki.data.local.RECURRENCE_NONE
 import com.koki.data.local.SNOOZE_OPTIONS
 import com.koki.data.local.Task
 import com.koki.domain.RecurrenceCalculator
-import com.koki.ui.components.GlassPanel
+import com.koki.ui.components.KokiPanel
 import com.koki.ui.components.KokiMiniButton
 import com.koki.ui.components.KokiPrimaryButton
 import com.koki.ui.components.StatusBadge
@@ -50,7 +50,7 @@ fun categoryColor(category: String): Color {
     return when (category) {
         "Work" -> p.accentSecondary
         "Personal" -> p.accentWarm
-        "Study" -> Color(0xFF8FA8FF)
+        "Study" -> Color(0xFF7E8C68)
         "Health" -> p.accent
         "Errand" -> p.warning
         else -> p.inkMuted
@@ -69,9 +69,9 @@ fun TaskCard(
     val p = Koki.palette
     val overdue = task.dueAt < now
     val accent = if (overdue) p.danger else categoryColor(task.category)
-    GlassPanel(
+    KokiPanel(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(20.dp),
         tint = accent,
         contentPadding = PaddingValues(16.dp),
         onClick = onClick,
@@ -181,7 +181,7 @@ fun HomeSectionHeader(title: String, count: Int, color: Color = Koki.palette.ink
 @Composable
 fun EmptyState(onAdd: () -> Unit) {
     val p = Koki.palette
-    GlassPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
+    KokiPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             KokiAvatar(state = KokiCharacterState.HAPPY, size = 132.dp)
             Spacer(Modifier.height(6.dp))
@@ -218,7 +218,7 @@ fun PermissionBanner(status: PermissionStatus, floatingEnabled: Boolean, onFix: 
         }
         else -> return
     }
-    GlassPanel(
+    KokiPanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         tint = tint,

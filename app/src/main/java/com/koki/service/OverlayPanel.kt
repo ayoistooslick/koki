@@ -122,7 +122,7 @@ fun KokiOverlayPanel(
         contentColor = p.ink,
         tonalElevation = 0.dp,
         shadowElevation = 20.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, p.glassBorderTop.copy(alpha = 0.35f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, p.panelBorder)
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
