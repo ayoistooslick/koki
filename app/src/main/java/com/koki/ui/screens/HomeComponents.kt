@@ -1,5 +1,6 @@
 package com.koki.ui.screens
 
+import com.koki.ui.theme.KokiIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -97,7 +94,7 @@ fun TaskCard(
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Rounded.AccessTime,
+                        KokiIcons.AccessTime,
                         contentDescription = null,
                         tint = if (overdue) p.danger else p.inkMuted,
                         modifier = Modifier.size(13.dp)
@@ -228,7 +225,7 @@ fun PermissionBanner(status: PermissionStatus, floatingEnabled: Boolean, onFix: 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.Rounded.NotificationsOff,
+                KokiIcons.NotificationsOff,
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(20.dp)
