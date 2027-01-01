@@ -16,8 +16,18 @@ val generateKokiCharacterModel by tasks.registering(Exec::class) {
     commandLine(python, generator.absolutePath)
 }
 
-tasks.named("preBuild").configure {
+val verifyKokiCharacterModel by tasks.registering(Exec::class) {
+    val validator = rootProject.file("tools/validate_koki_glb.py")
+    val model = layout.projectDirectory.file("src/main/assets/models/koki.glb")
+    inputs.file(validator)
+    inputs.file(model)
     dependsOn(generateKokiCharacterModel)
+    val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    commandLine(python, validator.absolutePath, model.asFile.absolutePath)
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(verifyKokiCharacterModel)
 }
 
 android {
@@ -50,6 +60,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.activity:activity-compose:1.9.3")
+
+    testImplementation("junit:junit:4.13.2")
 
     // Real-time physically based 3D rendering for Koki. Filament is used
     // directly through a TextureView so the same renderer works in the main
