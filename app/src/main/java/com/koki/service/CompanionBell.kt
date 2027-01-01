@@ -7,10 +7,10 @@ import android.media.SoundPool
 import com.koki.R
 
 /**
- * Plays Koki's alarm bell through SoundPool. The bundled short bell sample
- * loops while one or more due tasks remain active. Task actions cancel it
- * through the companion signal bridge. Volume follows the alarm stream and
- * the companion volume setting; silent mode and Do Not Disturb suppress it.
+ * Plays Koki's short alarm bell through SoundPool. The bundled sample is
+ * played once; the service bounds the alert window to about five seconds and
+ * task actions can stop it earlier. Volume follows the alarm stream and the
+ * companion volume setting; silent mode and Do Not Disturb suppress it.
  * A request received while the sample is loading is queued for playback.
  */
 class CompanionBell(private val context: Context) {
@@ -75,7 +75,7 @@ class CompanionBell(private val context: Context) {
             streamId = 0
         }
         streamId = try {
-            pool.play(soundId, volume, volume, 1, -1, 1.0f)
+            pool.play(soundId, volume, volume, 1, 0, 1.0f)
         } catch (_: Throwable) {
             0
         }
