@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.util.Log
 import android.view.TextureView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -13,6 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -22,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlin.math.cos
+import kotlin.math.sin
 
 private const val AVATAR_TAG = "KokiAvatar"
 
@@ -141,6 +147,37 @@ fun KokiAvatar(
             },
             modifier = Modifier.matchParentSize()
         )
+        if (ready && (state == KokiCharacterState.ALERT ||
+                state == KokiCharacterState.URGENT || state == KokiCharacterState.ANGRY)) {
+            // Comic action ticks sit at the edge of the viewport, keeping the
+            // character's face clear while giving the 3D model the same inked
+            // alert language as the Canvas fallback.
+            Canvas(Modifier.matchParentSize()) {
+                val centre = Offset(size.width / 2f, size.height / 2f)
+                val urgent = state != KokiCharacterState.ALERT
+                val inner = size.minDimension * 0.425f
+                val outer = size.minDimension * if (urgent) 0.49f else 0.47f
+                val count = if (urgent) 10 else 8
+                for (index in 0 until count) {
+                    val angle = index * (2f * Math.PI.toFloat() / count) - Math.PI.toFloat() / 2f
+                    val start = Offset(
+                        centre.x + cos(angle) * inner,
+                        centre.y + sin(angle) * inner
+                    )
+                    val end = Offset(
+                        centre.x + cos(angle) * outer,
+                        centre.y + sin(angle) * outer
+                    )
+                    drawLine(
+                        color = Color(0xFF25312B),
+                        start = start,
+                        end = end,
+                        strokeWidth = size.minDimension * if (urgent) 0.026f else 0.021f,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
         // Seamless character while the first 3D frame is being prepared.
         if (!ready) {
             KokiCharacter(state, Modifier.matchParentSize(), size, motion, null)
