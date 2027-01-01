@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 
 /**
@@ -229,11 +230,13 @@ fun KokiCharacter(
             KokiCharacterState.HAPPY -> -abs(sin(time * 2f)) * 4.5f
             KokiCharacterState.GREETING -> -abs(sin(time * 2.2f)) * 3.5f
             KokiCharacterState.SLEEP -> 0f
+            KokiCharacterState.ALERT -> -abs(sin(time * 2.4f)) * 7.5f
+            KokiCharacterState.URGENT -> -abs(sin(time * 2.8f)) * 10.5f
             else -> loop * 1.1f
         } * motion
         val shake = when (state) {
-            KokiCharacterState.ALERT -> sin(time * 6f) * 1.4f
-            KokiCharacterState.URGENT -> sin(time * 8f) * 2.2f
+            KokiCharacterState.ALERT -> sin(time * 6f) * 2.1f
+            KokiCharacterState.URGENT -> sin(time * 8f) * 3.1f
             KokiCharacterState.ANGRY -> sin(time * 9f) * 1.6f
             else -> 0f
         } * motion
@@ -284,9 +287,18 @@ fun KokiCharacter(
 
         // Signals drawn upright around the character.
         when (state) {
-            KokiCharacterState.ALERT -> drawAlertRings(cx, cy, u, phase, motion, urgent = false)
-            KokiCharacterState.URGENT -> drawAlertRings(cx, cy, u, phase, motion, urgent = true)
-            KokiCharacterState.ANGRY -> drawAlertRings(cx, cy, u, phase, motion, urgent = true)
+            KokiCharacterState.ALERT -> {
+                drawAlertRings(cx, cy, u, phase, motion, urgent = false)
+                drawComicImpact(cx, cy, u, phase, motion, urgent = false)
+            }
+            KokiCharacterState.URGENT -> {
+                drawAlertRings(cx, cy, u, phase, motion, urgent = true)
+                drawComicImpact(cx, cy, u, phase, motion, urgent = true)
+            }
+            KokiCharacterState.ANGRY -> {
+                drawAlertRings(cx, cy, u, phase, motion, urgent = true)
+                drawComicImpact(cx, cy, u, phase, motion, urgent = true)
+            }
             KokiCharacterState.SLEEP -> drawSleepZs(cx, cy, u, phase, motion)
             KokiCharacterState.THINKING -> drawThoughtDots(cx, cy, u, phase, motion)
             KokiCharacterState.HAPPY, KokiCharacterState.GREETING, KokiCharacterState.COMPLETED -> drawSparkles(cx, cy, u, phase, motion)
@@ -301,13 +313,55 @@ fun KokiCharacter(
     }
 }
 
+private fun DrawScope.drawComicImpact(
+    cx: Float,
+    cy: Float,
+    u: Float,
+    phase: Float,
+    motion: Float,
+    urgent: Boolean
+) {
+    if (motion <= 0.02f) return
+    val count = if (urgent) 10 else 8
+    val inner = if (urgent) 35f else 38f
+    val outer = if (urgent) 49f else 45f
+    val ink = Color(0xFF25312B)
+    val signal = Color(0xFF7EBE4A)
+    for (index in 0 until count) {
+        val angle = (index * 2f * PI.toFloat() / count) - PI.toFloat() / 2f
+        val pulse = 1f + sin(phase * 2f * PI.toFloat() + index * 0.8f) * 0.08f * motion
+        val start = Offset(
+            cx + cos(angle) * inner * u,
+            cy + sin(angle) * inner * u
+        )
+        val end = Offset(
+            cx + cos(angle) * outer * pulse * u,
+            cy + sin(angle) * outer * pulse * u
+        )
+        drawLine(
+            color = ink,
+            start = start,
+            end = end,
+            strokeWidth = (if (urgent) 2.8f else 2.2f) * u,
+            cap = StrokeCap.Round
+        )
+        if (index % 2 == 0) {
+            drawCircle(
+                color = signal,
+                radius = 1.35f * u,
+                center = Offset(end.x, end.y)
+            )
+        }
+    }
+}
+
 private fun tapSquashLift(value: Float): Float = value * 2.4f
 
 private fun DrawScope.drawKokiLegs(u: Float) {
     val cream = Color(0xFFEAC99E)
-    val edge = Color(0x55A9785E)
+    val edge = Color(0xFF25312B)
     drawOval(color = cream, topLeft = Offset(-19f * u, 24f * u), size = Size(14f * u, 8.5f * u))
-    drawOval(color = edge, topLeft = Offset(-19f * u, 24f * u), size = Size(14f * u, 8.5f * u), style = Stroke(1.2f * u))
+    drawOval(color = edge, topLeft = Offset(-19f * u, 24f * u), size = Size(14f * u, 8.5f * u), style = Stroke(2.0f * u))
     drawOval(color = cream, topLeft = Offset(5f * u, 24f * u), size = Size(14f * u, 8.5f * u))
     drawOval(color = edge, topLeft = Offset(5f * u, 24f * u), size = Size(14f * u, 8.5f * u), style = Stroke(1.2f * u))
 }
@@ -349,7 +403,7 @@ private fun DrawScope.drawKokiBody(u: Float) {
             radius = 44f * u
         )
     )
-    drawPath(body, color = Color(0x66A9785E), style = Stroke(width = 1.6f * u))
+    drawPath(body, color = Color(0xFF25312B), style = Stroke(width = 2.4f * u))
     // Rim light on the upper-left.
     drawArc(
         color = Color(0x99FFFFFF),
@@ -371,7 +425,7 @@ private fun DrawScope.drawKokiBody(u: Float) {
         size = Size(32f * u, 26f * u)
     )
     // Cheeks.
-    drawCircle(Color(0x55F08C74), radius = 4.2f * u, center = Offset(-18.5f * u, 9f * u))
+    drawCircle(Color(0x99F07F70), radius = 4.2f * u, center = Offset(-18.5f * u, 9f * u))
     drawCircle(Color(0x55F08C74), radius = 4.2f * u, center = Offset(18.5f * u, 9f * u))
 }
 
@@ -408,12 +462,12 @@ private fun DrawScope.drawLeaf(baseX: Float, baseY: Float, angle: Float, length:
                 end = Offset(0f, 0f)
             )
         )
-        drawPath(leaf, color = Color(0x55559654), style = Stroke(width = length * 0.055f))
+        drawPath(leaf, color = Color(0xFF25312B), style = Stroke(width = length * 0.105f))
         drawLine(
-            color = Color(0x66559654),
+            color = Color(0xFF47744A),
             start = Offset(0f, -length * 0.15f),
             end = Offset(0f, -length * 0.82f),
-            strokeWidth = length * 0.06f,
+            strokeWidth = length * 0.085f,
             cap = StrokeCap.Round
         )
     }
