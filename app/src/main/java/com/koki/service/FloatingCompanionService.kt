@@ -135,6 +135,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
     private var charSizeDp by mutableStateOf(76.dp)
     private var panelNow by mutableLongStateOf(System.currentTimeMillis())
     private var undoTask by mutableStateOf<Task?>(null)
+    private var confirmDeleteId by mutableStateOf<Long?>(null)
     private var editingPanel by mutableStateOf(false)
 
     // Companion position.
@@ -688,16 +689,24 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                             cardWidth = cardWidth,
                             maxHeight = 540.dp,
                             undoTask = undoTask,
+                            confirmDeleteId = confirmDeleteId,
                             onDone = { task -> scope.launch { coordinator.complete(task.id) } },
                             onSnooze = { task -> scope.launch { coordinator.snooze(task.id, task.snoozeMinutes) } },
                             onDelete = { task -> deleteTaskWithUndo(task) },
+                            onAskDelete = { task -> confirmDeleteId = task.id },
+                            onDeleteCancel = { confirmDeleteId = null },
+                            onDeleteConfirm = { task ->
+                                confirmDeleteId = null
+                                deleteTaskWithUndo(task)
+                            },
                             onUndoDelete = { undoDelete() },
                             onSave = { existing, title, notes, dueAt ->
+                                confirmDeleteId = null
                                 scope.launch { saveTaskFromPanel(existing, title, notes, dueAt) }
                             },
                             onOpen = { taskId -> openApp(taskId) },
                             onTuck = { tuckCompanion() },
-                            onClose = { showPanel(false) },
+                            onClose = { confirmDeleteId = null; showPanel(false) },
                             onEditorChange = { editable ->
                                 editingPanel = editable
                                 applyPanelFocus(editable)
@@ -732,6 +741,7 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
     private fun showPanel(open: Boolean) {
         if (panelOpen == open) return
         if (open && (!overlayVisible || destroyed)) return
+        if (open) confirmDeleteId = null
         panelOpen = open
         undoJob?.cancel()
         if (!open) undoTask = null

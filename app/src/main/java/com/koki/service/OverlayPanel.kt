@@ -87,9 +87,13 @@ fun KokiOverlayPanel(
     cardWidth: Dp,
     maxHeight: Dp,
     undoTask: Task?,
+    confirmDeleteId: Long?,
     onDone: (Task) -> Unit,
     onSnooze: (Task) -> Unit,
     onDelete: (Task) -> Unit,
+    onAskDelete: (Task) -> Unit,
+    onDeleteCancel: () -> Unit,
+    onDeleteConfirm: (Task) -> Unit,
     onUndoDelete: () -> Unit,
     onSave: (Task?, String, String, Long) -> Unit,
     onOpen: (Long?) -> Unit,
@@ -99,10 +103,8 @@ fun KokiOverlayPanel(
 ) {
     val p = Koki.palette
     val scheme = MaterialTheme.colorScheme
-    val view = androidx.compose.ui.platform.LocalView.current
     var screen by remember { mutableStateOf(PanelScreen.LIST) }
     var editingTask by remember { mutableStateOf<Task?>(null) }
-    var confirmDeleteId by remember { mutableStateOf<Long?>(null) }
 
     val editorOpen = screen == PanelScreen.EDITOR
     androidx.compose.runtime.SideEffect {
@@ -220,19 +222,11 @@ fun KokiOverlayPanel(
                             onSnooze = { onSnooze(task) },
                             onEdit = {
                                 editingTask = task
-                                confirmDeleteId = null
                                 screen = PanelScreen.EDITOR
                             },
-                            onDeleteAsk = {
-                                android.util.Log.d("KokiOverlay", "delete ask clicked task=$task.id")
-                                confirmDeleteId = task.id
-                                view.post { view.invalidate() }
-                            },
-                            onDeleteCancel = { confirmDeleteId = null },
-                            onDeleteConfirm = {
-                                confirmDeleteId = null
-                                onDelete(task)
-                            }
+                            onDeleteAsk = { onAskDelete(task) },
+                            onDeleteCancel = { onDeleteCancel() },
+                            onDeleteConfirm = { onDeleteConfirm(task) }
                         )
                     }
                 }
