@@ -15,9 +15,14 @@ import com.koki.R
  */
 class CompanionBell(private val context: Context) {
 
-    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    private val notificationManager =
+    // Resolved lazily: the overlay service creates this helper in a field
+    // initializer before Android attaches the service base context.
+    private val audioManager by lazy(LazyThreadSafetyMode.NONE) {
+        context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    }
+    private val notificationManager by lazy(LazyThreadSafetyMode.NONE) {
         context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+    }
 
     private var soundPool: SoundPool? = null
     private var soundId: Int = 0
