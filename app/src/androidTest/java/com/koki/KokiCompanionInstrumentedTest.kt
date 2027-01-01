@@ -124,6 +124,20 @@ class KokiCompanionInstrumentedTest {
     private fun companionWindowCount(dump: String): Int =
         Regex("Window\\{[0-9a-f]+ u0 " + FloatingCompanionService.WINDOW_TITLE_COMPANION + "\\}").findAll(dump).count()
 
+    private fun uiSummary(): String {
+        val xml = device.executeShellCommand(
+            "uiautomator dump /sdcard/koki-dump.xml >/dev/null 2>&1; cat /sdcard/koki-dump.xml"
+        )
+        val nodes = Regex("<node [^>]*>").findAll(xml).map { m ->
+            val raw = m.value
+            listOf("class", "text", "content-desc", "resource-id", "bounds", "clickable").mapNotNull { attr ->
+                Regex(attr + "=\"([^\"]*)\"").find(raw)?.groupValues?.get(1)
+                    ?.takeIf { it.isNotBlank() }?.let { "$attr=$it" }
+            }.joinToString(" ")
+        }.toList()
+        return nodes.joinToString("\n")
+    }
+
     private fun waitEditorField(timeoutMs: Long = 10_000): UiObject2? {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
@@ -163,7 +177,9 @@ class KokiCompanionInstrumentedTest {
         assertNotNull("Panel must offer Add task", add)
         add!!.click()
         val titleField = waitEditorField()
-        assertNotNull("Overlay editor must have a title field", titleField)
+        if (titleField == null) {
+            throw AssertionError("Overlay editor must have a title field. UI:\n" + uiSummary())
+        }
         titleField!!.click()
         Thread.sleep(300)
         titleField.text = "Overlay task"
