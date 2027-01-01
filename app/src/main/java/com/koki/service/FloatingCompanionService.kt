@@ -1068,11 +1068,17 @@ class FloatingCompanionService : Service(), LifecycleOwner, SavedStateRegistryOw
                 now = now
             )
             if (decision.play) {
+                // Keep the due task ids in the arbiter while the alarm is
+                // ringing. Complete, snooze, dismiss and delete all emit a
+                // Cleared signal; the final one stops the looping bell.
                 bell.play(snap.companionBellVolume)
                 lastBellAt = now
                 arbiter.markPlayed(now)
+            } else {
+                // A suppressed attempt must not pin stale ids and block a
+                // later reminder slot after DND, gaming or silent mode ends.
+                arbiter.clearPending()
             }
-            arbiter.clearPending()
         }
     }
 
